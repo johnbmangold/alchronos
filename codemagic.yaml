@@ -1,7 +1,7 @@
 workflows:
   android-workflow:
     name: Android Workflow
-    instance_type: mac_mini_m1
+    instance_type: mac_mini_m2
     max_build_duration: 120
     environment:
       groups:
@@ -16,7 +16,7 @@ workflows:
         EW_TEST_APK_PATH: "build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
         FIREBASE_PROJECT: "alchronos"
       flutter: stable
-      java: 25
+      java: 21
     triggering:
       events:
         - push
