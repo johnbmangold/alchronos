@@ -1,7 +1,7 @@
 /// Represents a notification received by the application.
 class ReceivedNotification {
   /// Creates a [ReceivedNotification] with the specified details.
-  ReceivedNotification({
+  new({
     required this.id,
     required this.title,
     required this.body,

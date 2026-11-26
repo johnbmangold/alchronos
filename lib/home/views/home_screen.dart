@@ -6,13 +6,13 @@ import 'package:alchronos/home/views/loading_view.dart';
 import 'package:alchronos/presentation/home/home_notifier.dart';
 import 'package:alchronos/presentation/home/home_state.dart';
 import 'package:animations/animations.dart';
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The main screen of the application that displays the timer states.
 class HomeScreen extends ConsumerStatefulWidget {
   /// Creates a [HomeScreen].
-  const HomeScreen({super.key});
+  const new({super.key});
 
   /// The default [MaterialPageRoute] for navigating to this screen.
   static MaterialPageRoute<HomeScreen> get route =>
@@ -43,7 +43,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 /// The body of the [HomeScreen] that transitions between different home states.
 class HomeBody extends ConsumerWidget {
   /// Creates a [HomeBody].
-  const HomeBody({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,7 +75,7 @@ class HomeBody extends ConsumerWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const _ErrorView({
+  const new({
     required this.message,
     required this.onRetry,
   });

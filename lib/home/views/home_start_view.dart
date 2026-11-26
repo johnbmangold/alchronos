@@ -3,14 +3,14 @@ import 'package:alchronos/infrastructure/services/performance_service.dart';
 import 'package:alchronos/l10n/app_localizations.dart';
 import 'package:alchronos/main.dart';
 import 'package:alchronos/presentation/home/home_notifier.dart';
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lottie/lottie.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The default view displayed on the home screen when no timer is active.
 class HomeStartView extends ConsumerWidget {
   /// Creates a [HomeStartView].
-  const HomeStartView({super.key});
+  const new({super.key});
 
   /// The dimensions of the inner animation asset.
   double get lottieWidthHeight => 100;
@@ -79,7 +79,7 @@ class HomeStartView extends ConsumerWidget {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   ),
-                  error: (_, __) => Text(l10n.minutesLabel(60)),
+                  error: (_, _) => Text(l10n.minutesLabel(60)),
                 ),
                 const Icon(Icons.arrow_drop_down, size: 20),
               ],
@@ -158,7 +158,7 @@ class HomeStartView extends ConsumerWidget {
 }
 
 class _OverflowLottieAsset extends StatelessWidget {
-  const _OverflowLottieAsset({
+  const new({
     required this.assetName,
     required this.overflowWidthHeight,
     required this.widthHeight,
@@ -188,7 +188,7 @@ class _OverflowLottieAsset extends StatelessWidget {
 /// The primary navigation drawer for the Home screen.
 class HomeDrawer extends StatelessWidget {
   /// Creates a [HomeDrawer].
-  const HomeDrawer({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -238,7 +238,7 @@ enum TimerDuration implements Comparable<TimerDuration> {
   custom(minutes: 0);
 
   /// Creates a [TimerDuration] specifying the length in [minutes].
-  const TimerDuration({required this.minutes});
+  new({required this.minutes});
 
   /// The duration length in minutes.
   final int minutes;
@@ -264,7 +264,7 @@ enum TimerDuration implements Comparable<TimerDuration> {
 class HomeBottomSheet extends ConsumerStatefulWidget {
   /// Creates a [HomeBottomSheet] with the given [initialDuration]
   /// and [currentMinutes].
-  const HomeBottomSheet({
+  const new({
     required this.l10n,
     required this.initialDuration,
     required this.currentMinutes,
@@ -442,7 +442,7 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
 }
 
 class _QuickPresetButton extends StatelessWidget {
-  const _QuickPresetButton({
+  const new({
     required this.minutes,
     required this.onPressed,
   });

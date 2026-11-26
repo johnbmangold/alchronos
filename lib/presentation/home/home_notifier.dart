@@ -215,7 +215,7 @@ final currentTimerDurationProvider =
 /// Async notifier for fetching and refreshing the current timer duration.
 class CurrentTimerDurationNotifier extends AsyncNotifier<int> {
   @override
-  FutureOr<int> build() async {
+  FutureOr<int> build() {
     return _fetchDuration();
   }
 
@@ -223,7 +223,7 @@ class CurrentTimerDurationNotifier extends AsyncNotifier<int> {
     final settingsRepo = ref.read(settingsRepositoryProvider);
     final timerDuration = await settingsRepo.readTimerDurationPreference();
     if (timerDuration.isCustom) {
-      return settingsRepo.readCustomDuration();
+      return await settingsRepo.readCustomDuration();
     }
     return timerDuration.minutes;
   }

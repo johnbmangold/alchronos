@@ -1,1 +1,1 @@
-export './views/about_screen.dart';
+export 'views/about_screen.dart';

@@ -3,18 +3,18 @@ import 'package:flutter/foundation.dart';
 
 /// The base class for all states managed by the HomeNotifier.
 @immutable
-sealed class HomeState {}
+sealed class HomeState;
 
 /// The initial state when the application first loads.
-class HomeInitial extends HomeState {}
+class HomeInitial extends HomeState;
 
 /// The state indicating that the home screen is ready to start a timer.
-class HomeStart extends HomeState {}
+class HomeStart extends HomeState;
 
 /// The state indicating that an error has occurred.
 class HomeError extends HomeState {
   /// Creates a [HomeError] with the given error [message].
-  HomeError(this.message);
+  new(this.message);
 
   /// The error message.
   final String message;
@@ -24,7 +24,7 @@ class HomeError extends HomeState {
 class HomeRunning extends HomeState {
   /// Creates a [HomeRunning] state with the ongoing [partialRunData] and
   /// [totalDurationInSeconds].
-  HomeRunning({
+  new({
     required this.partialRunData,
     required this.totalDurationInSeconds,
     this.isPaused = false,

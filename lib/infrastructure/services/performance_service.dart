@@ -14,7 +14,7 @@ final performanceServiceProvider = Provider<PerformanceService>((ref) {
 /// Service responsible for tracking application performance and analytics.
 class PerformanceService {
   /// Creates a [PerformanceService] using the provided [_logger].
-  PerformanceService(this._logger);
+  new(this._logger);
 
   final Logger _logger;
   final Map<String, DateTime> _startTimes = {};

@@ -14,7 +14,7 @@ final historyRepositoryProvider = Provider<HistoryRepository>((ref) {
 /// Implementation of [HistoryRepository] utilizing a Drift database.
 class HistoryRepositoryImpl implements HistoryRepository {
   /// Creates a [HistoryRepositoryImpl] with the given [appDatabase].
-  HistoryRepositoryImpl({required this.appDatabase});
+  new({required this.appDatabase});
 
   /// The Drift database instance.
   final AppDatabase appDatabase;

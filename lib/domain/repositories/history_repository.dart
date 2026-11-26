@@ -32,7 +32,7 @@ abstract class HistoryRepository {
 /// Contains aggregate statistics about timer sessions.
 class TimerStatistics {
   /// Creates a new [TimerStatistics] instance.
-  const TimerStatistics({
+  const new({
     required this.totalSessions,
     required this.totalMinutes,
     required this.averageMinutes,
@@ -43,7 +43,7 @@ class TimerStatistics {
   });
 
   /// Creates an empty [TimerStatistics] instance with zeroed values.
-  factory TimerStatistics.empty() {
+  factory empty() {
     return const TimerStatistics(
       totalSessions: 0,
       totalMinutes: 0,
@@ -93,7 +93,7 @@ class TimerStatistics {
 /// Represents a range between two dates.
 class DateRange {
   /// Creates a new [DateRange] instance.
-  const DateRange(this.start, this.end);
+  const new(this.start, this.end);
 
   /// The start date.
   final DateTime start;

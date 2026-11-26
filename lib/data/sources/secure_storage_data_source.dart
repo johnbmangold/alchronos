@@ -13,7 +13,7 @@ final secureStorageDataSourceProvider =
 /// Data source abstraction for secure storage operations.
 class SecureStorageDataSource {
   /// Creates a [SecureStorageDataSource] wrapping [flutterSecureStorage].
-  const SecureStorageDataSource({required this.flutterSecureStorage});
+  const new({required this.flutterSecureStorage});
 
   /// The underlying [FlutterSecureStorage] instance.
   final FlutterSecureStorage flutterSecureStorage;
@@ -24,17 +24,17 @@ class SecureStorageDataSource {
   }
 
   /// Reads a secure string value by its [key].
-  Future<String?> readValue(String key) async {
+  Future<String?> readValue(String key) {
     return flutterSecureStorage.read(key: key);
   }
 
   /// Reads all stored secure values as a map.
-  Future<Map<String, String>> readAll() async {
+  Future<Map<String, String>> readAll() {
     return flutterSecureStorage.readAll();
   }
 
   /// Checks if a value exists for the given [key].
-  Future<bool> containsKey(String key) async {
+  Future<bool> containsKey(String key) {
     return flutterSecureStorage.containsKey(key: key);
   }
 

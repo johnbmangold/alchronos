@@ -1,7 +1,16 @@
 include: package:very_good_analysis/analysis_options.yaml
 
 analyzer:
-  exclude: [build/**, lib/**.freezed.dart, lib/**.g.dart]
+  exclude:
+    - build/**
+    - lib/**.freezed.dart
+    - lib/**.g.dart
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 plugins:
-  riverpod_lint: 3.1.3
+  riverpod_lint: 3.2.0

@@ -19,7 +19,7 @@ final notificationServiceProvider = Provider<NotificationService>((ref) {
 class NotificationService {
   /// Creates a [NotificationService] using the provided
   /// [flutterLocalNotificationsPlugin].
-  const NotificationService({required this.flutterLocalNotificationsPlugin});
+  const new({required this.flutterLocalNotificationsPlugin});
 
   /// The underlying [FlutterLocalNotificationsPlugin] used for notifications.
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
@@ -123,6 +123,9 @@ class NotificationService {
             if (notificationResponse.actionId == navigationActionId) {
               // Handle notification action
             }
+          case NotificationResponseType.notificationDismissed:
+            // user dismissed a notification
+            break;
         }
       },
       onDidReceiveBackgroundNotificationResponse: notificationTapBackground,

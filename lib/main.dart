@@ -8,10 +8,10 @@ import 'package:dynamic_color/dynamic_color.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:logger/logger.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:workmanager/workmanager.dart';
 
 /// Key used to pass the notification title through Workmanager.
@@ -51,7 +51,7 @@ void callbackDispatcher() {
       inputData?[workmanagerTitleKey].toString() ?? fallbackTitle,
       inputData?[workmanagerMessageKey].toString() ?? fallbackMessage,
     );
-    return Future.value(true);
+    return true;
   });
 }
 
@@ -72,7 +72,7 @@ Future<void> initFirebase() async {
 /// The root widget of the Alchronos application.
 class AlchronosApp extends ConsumerStatefulWidget {
   /// Creates an [AlchronosApp] widget.
-  const AlchronosApp({super.key});
+  const new({super.key});
 
   @override
   ConsumerState<AlchronosApp> createState() => _AlchronosAppState();
@@ -214,7 +214,7 @@ void notificationTapBackground(NotificationResponse notificationResponse) {
 @immutable
 class CustomColors extends ThemeExtension<CustomColors> {
   /// Creates [CustomColors] with the specified brand and drink colors.
-  const CustomColors({
+  const new({
     required this.brand,
     required this.drinkStartColor,
     required this.drinkEndColor,

@@ -13,7 +13,7 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
 /// Implementation of [SettingsRepository] utilizing secure storage.
 class SettingsRepositoryImpl implements SettingsRepository {
   /// Creates a [SettingsRepositoryImpl] with the given [dataSource].
-  const SettingsRepositoryImpl({required this.dataSource});
+  const new({required this.dataSource});
 
   /// The data source used for secure storage operations.
   final SecureStorageDataSource dataSource;

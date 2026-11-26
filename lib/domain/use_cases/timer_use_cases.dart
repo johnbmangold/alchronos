@@ -28,7 +28,7 @@ final startTimerUseCaseProvider = Provider<StartTimerUseCase>((ref) {
 /// Use case that handles starting the timer.
 class StartTimerUseCase {
   /// Creates a [StartTimerUseCase].
-  StartTimerUseCase({
+  new({
     required this.settingsRepository,
     required this.partialRunRepository,
     required this.notificationService,
@@ -124,7 +124,7 @@ final pauseTimerUseCaseProvider = Provider<PauseTimerUseCase>((ref) {
 /// Use case that handles pausing the timer.
 class PauseTimerUseCase {
   /// Creates a [PauseTimerUseCase].
-  PauseTimerUseCase({
+  new({
     required this.performanceService,
     required this.hapticService,
   });
@@ -157,7 +157,7 @@ final resumeTimerUseCaseProvider = Provider<ResumeTimerUseCase>((ref) {
 /// Use case that handles resuming the timer.
 class ResumeTimerUseCase {
   /// Creates a [ResumeTimerUseCase].
-  ResumeTimerUseCase({
+  new({
     required this.performanceService,
     required this.hapticService,
   });
@@ -194,7 +194,7 @@ final stopTimerUseCaseProvider = Provider<StopTimerUseCase>((ref) {
 /// Use case that handles stopping the timer and saving the session history.
 class StopTimerUseCase {
   /// Creates a [StopTimerUseCase].
-  StopTimerUseCase({
+  new({
     required this.partialRunRepository,
     required this.historyRepository,
     required this.hapticService,

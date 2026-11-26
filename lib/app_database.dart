@@ -43,7 +43,7 @@ class TimerSession extends Table {
 @DriftDatabase(tables: [PartialRun, TimerSession])
 class AppDatabase extends _$AppDatabase {
   /// Creates the [AppDatabase] instance by opening a local connection.
-  AppDatabase() : super(_openConnection());
+  new() : super(_openConnection());
 
   @override
   int get schemaVersion => 1;
@@ -55,7 +55,7 @@ class AppDatabase extends _$AppDatabase {
   /// Retrieves a partial run that is scheduled to end after the given [time].
   Future<PartialRunData?> getPartialRunAfterTime({
     required DateTime time,
-  }) async {
+  }) {
     final query = select(partialRun)
       ..where((t) => t.endTime.isBiggerThanValue(time))
       ..limit(1);
@@ -63,7 +63,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Inserts a new [run] into the partial run table.
-  Future<int> insertPartialRun(Insertable<PartialRunData> run) async {
+  Future<int> insertPartialRun(Insertable<PartialRunData> run) {
     return into(partialRun).insert(run);
   }
 
@@ -72,16 +72,17 @@ class AppDatabase extends _$AppDatabase {
     final countExp = partialRun.id.count();
     final query = selectOnly(partialRun)..addColumns([countExp]);
     final result = await query.getSingle();
-    return result.read(countExp) ?? 0;
+    final count = result.read(countExp) ?? 0;
+    return count;
   }
 
   /// Deletes all entries in the partial run table.
-  Future<int> clearAllPartialRuns() async {
+  Future<int> clearAllPartialRuns() {
     return delete(partialRun).go();
   }
 
   /// Inserts a new completed [session] into the timer session table.
-  Future<int> insertTimerSession(Insertable<TimerSessionData> session) async {
+  Future<int> insertTimerSession(Insertable<TimerSessionData> session) {
     return into(timerSession).insert(session);
   }
 
@@ -92,7 +93,7 @@ class AppDatabase extends _$AppDatabase {
     DateTime? startDate,
     DateTime? endDate,
     int? limit,
-  }) async {
+  }) {
     final query = select(timerSession);
 
     if (startDate != null) {

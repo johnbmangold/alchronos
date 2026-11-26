@@ -4,16 +4,15 @@ import 'package:alchronos/app_database.dart';
 import 'package:alchronos/l10n/app_localizations.dart';
 import 'package:alchronos/main.dart';
 import 'package:alchronos/presentation/home/home_notifier.dart';
-import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:lottie/lottie.dart';
-import 'package:wave/config.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:wave/wave.dart';
 
 /// The view displayed when a timer is currently running.
 class HomeRunningView extends ConsumerStatefulWidget {
   /// Creates a [HomeRunningView] displaying the given [partialRunData].
-  const HomeRunningView({
+  const new({
     required this.partialRunData,
     required this.totalDurationInSeconds,
     super.key,

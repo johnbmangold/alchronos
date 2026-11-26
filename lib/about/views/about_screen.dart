@@ -1,10 +1,10 @@
 import 'package:alchronos/l10n/app_localizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The screen displaying information about the Alchronos application.
 class AboutScreen extends StatelessWidget {
   /// Creates an [AboutScreen].
-  const AboutScreen({super.key});
+  const new({super.key});
 
   /// The default [MaterialPageRoute] for navigating to this screen.
   static MaterialPageRoute<AboutScreen> get route =>

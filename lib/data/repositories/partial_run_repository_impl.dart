@@ -14,13 +14,13 @@ final partialRunRepositoryProvider = Provider<PartialRunRepository>((ref) {
 /// Implementation of [PartialRunRepository] utilizing a Drift database.
 class PartialRunRepositoryImpl implements PartialRunRepository {
   /// Creates a [PartialRunRepositoryImpl] with the given [appDatabase].
-  PartialRunRepositoryImpl({required this.appDatabase});
+  new({required this.appDatabase});
 
   /// The Drift database instance.
   final AppDatabase appDatabase;
 
   @override
-  Future<PartialRunData?> getPartialRunAfterTime(DateTime time) async {
+  Future<PartialRunData?> getPartialRunAfterTime(DateTime time) {
     return appDatabase.getPartialRunAfterTime(time: time);
   }
 
@@ -30,10 +30,10 @@ class PartialRunRepositoryImpl implements PartialRunRepository {
     int secondsRemaining,
   ) async {
     await clearAllPartialRuns();
-    return _putPartialRun(endTime, secondsRemaining);
+    return await _putPartialRun(endTime, secondsRemaining);
   }
 
-  Future<int> _putPartialRun(DateTime endTime, int secondsRemaining) async {
+  Future<int> _putPartialRun(DateTime endTime, int secondsRemaining) {
     final entity = PartialRunCompanion(
       endTime: Value(endTime),
       secondsRemaining: Value(secondsRemaining),
@@ -42,12 +42,12 @@ class PartialRunRepositoryImpl implements PartialRunRepository {
   }
 
   @override
-  Future<int> count() async {
+  Future<int> count() {
     return appDatabase.countPartialRuns();
   }
 
   @override
-  Future<int> clearAllPartialRuns() async {
+  Future<int> clearAllPartialRuns() {
     return appDatabase.clearAllPartialRuns();
   }
 }

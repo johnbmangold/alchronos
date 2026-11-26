@@ -1,11 +1,11 @@
 import 'package:alchronos/main.dart';
 import 'package:avatar_glow/avatar_glow.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The view displayed when the home screen is in a loading state.
 class LoadingView extends StatelessWidget {
   /// Creates a [LoadingView].
-  const LoadingView({super.key});
+  const new({super.key});
 
   @override
   Widget build(BuildContext context) {
