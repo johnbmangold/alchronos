@@ -140,7 +140,8 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
                               .colorScheme
                               .surfaceContainerHighest
                               .withValues(
-                                alpha: Theme.of(context).brightness ==
+                                alpha:
+                                    Theme.of(context).brightness ==
                                         Brightness.dark
                                     ? 0.5
                                     : 0.3,
@@ -287,7 +288,7 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
     final timeDifference = Duration(seconds: _timeInSeconds);
     final calculatedOpacity =
         (widget.totalDurationInSeconds - timeDifference.inSeconds) /
-            widget.totalDurationInSeconds;
+        widget.totalDurationInSeconds;
     _opacity = switch (calculatedOpacity) {
       < 0.0 => 0.0,
       > 1.0 => 1.0,
@@ -335,8 +336,9 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
       unawaited(ref.read(homeNotifierProvider.notifier).reset());
     }
     // get remaining seconds
-    final seconds =
-        widget.partialRunData.endTime.difference(DateTime.now()).inSeconds;
+    final seconds = widget.partialRunData.endTime
+        .difference(DateTime.now())
+        .inSeconds;
 
     // use partial run to calculate _timeInSeconds
     _timeInSeconds = seconds;

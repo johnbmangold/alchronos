@@ -26,7 +26,9 @@ class HomeStartView extends ConsumerWidget {
     final notifier = ref.read(homeNotifierProvider.notifier);
 
     // Track interaction
-    ref.read(performanceServiceProvider).trackUserInteraction(
+    ref
+        .read(performanceServiceProvider)
+        .trackUserInteraction(
           'quick_preset_${minutes}min',
           screen: 'home_start',
         );
@@ -95,8 +97,8 @@ class HomeStartView extends ConsumerWidget {
             _OverflowLottieAsset(
               assetName:
                   MediaQuery.of(context).platformBrightness == Brightness.light
-                      ? 'assets/lottie/waitDrinkLight.json'
-                      : 'assets/lottie/waitDrinkDark.json',
+                  ? 'assets/lottie/waitDrinkLight.json'
+                  : 'assets/lottie/waitDrinkDark.json',
               overflowWidthHeight: lottieOverflowWidthHeight,
               widthHeight: lottieWidthHeight,
               key: const Key('waitDrinkAnimation'),
@@ -130,10 +132,9 @@ class HomeStartView extends ConsumerWidget {
             FilledButton(
               key: const Key('drinkButton'),
               onPressed: () async {
-                ref.read(performanceServiceProvider).trackUserInteraction(
-                      'start_timer',
-                      screen: 'home_start',
-                    );
+                ref
+                    .read(performanceServiceProvider)
+                    .trackUserInteraction('start_timer', screen: 'home_start');
 
                 await notifier.start(
                   l10n.drinkTimerComplete,
@@ -141,8 +142,10 @@ class HomeStartView extends ConsumerWidget {
                 );
               },
               style: FilledButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 16,
+                ),
               ),
               child: Text(
                 l10n.drinkButtonText,
@@ -442,10 +445,7 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
 }
 
 class _QuickPresetButton extends StatelessWidget {
-  const new({
-    required this.minutes,
-    required this.onPressed,
-  });
+  const new({required this.minutes, required this.onPressed});
 
   final int minutes;
   final VoidCallback onPressed;
@@ -466,10 +466,7 @@ class _QuickPresetButton extends StatelessWidget {
           children: [
             Text(
               '$minutes m',
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             Text(
               '$minutes min',

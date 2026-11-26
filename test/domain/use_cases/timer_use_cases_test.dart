@@ -196,14 +196,8 @@ void main() {
 
     test('should throw Exception when duration is invalid', () async {
       // Act & Assert
-      expect(
-        () => useCase.execute(0, 'Done', 'Message'),
-        throwsException,
-      );
-      expect(
-        () => useCase.execute(1441, 'Done', 'Message'),
-        throwsException,
-      );
+      expect(() => useCase.execute(0, 'Done', 'Message'), throwsException);
+      expect(() => useCase.execute(1441, 'Done', 'Message'), throwsException);
     });
 
     test('should schedule background task and save partial run', () async {
@@ -235,24 +229,26 @@ void main() {
       expect(result.id, -1);
     });
 
-    test('should schedule reminder notification when enabled and valid',
-        () async {
-      // Arrange
-      fakeSettingsRepository
-        ..reminderEnabled = true
-        ..reminderMinutes = 10;
+    test(
+      'should schedule reminder notification when enabled and valid',
+      () async {
+        // Arrange
+        fakeSettingsRepository
+          ..reminderEnabled = true
+          ..reminderMinutes = 10;
 
-      const minutes = 30;
+        const minutes = 30;
 
-      // Act
-      await useCase.execute(minutes, 'Done', 'Message');
+        // Act
+        await useCase.execute(minutes, 'Done', 'Message');
 
-      // Assert
-      expect(
-        fakeNotificationService.scheduleReminderNotificationCalledCount,
-        1,
-      );
-    });
+        // Assert
+        expect(
+          fakeNotificationService.scheduleReminderNotificationCalledCount,
+          1,
+        );
+      },
+    );
   });
 
   group('PauseTimerUseCase', () {
@@ -309,41 +305,48 @@ void main() {
       );
     });
 
-    test('should stop timer and clean up without saving if currentRun is null',
-        () async {
-      // Act
-      await useCase.execute(
-        currentRun: null,
-        totalDurationInSeconds: 60,
-        isPaused: false,
-      );
+    test(
+      'should stop timer and clean up without saving if currentRun is null',
+      () async {
+        // Act
+        await useCase.execute(
+          currentRun: null,
+          totalDurationInSeconds: 60,
+          isPaused: false,
+        );
 
-      // Assert
-      expect(fakeHistoryRepository.saveCompletedSessionCalledCount, 0);
-      expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
-      expect(fakeBackgroundTaskService.cancelTimerTaskCalledCount, 1);
-      expect(fakeHapticService.timerStopCalledCount, 1);
-      expect(fakeAudioService.playButtonClickSoundCalledCount, 1);
-      expect(fakePerformanceService.trackTimerEventCalledCount, 1);
-    });
+        // Assert
+        expect(fakeHistoryRepository.saveCompletedSessionCalledCount, 0);
+        expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
+        expect(fakeBackgroundTaskService.cancelTimerTaskCalledCount, 1);
+        expect(fakeHapticService.timerStopCalledCount, 1);
+        expect(fakeAudioService.playButtonClickSoundCalledCount, 1);
+        expect(fakePerformanceService.trackTimerEventCalledCount, 1);
+      },
+    );
 
-    test('should stop timer, clean up, and save history if currentRun exists',
-        () async {
-      // Arrange
-      final endTime = DateTime.now().add(const Duration(minutes: 30));
-      final currentRun =
-          PartialRunData(id: 1, secondsRemaining: 1800, endTime: endTime);
+    test(
+      'should stop timer, clean up, and save history if currentRun exists',
+      () async {
+        // Arrange
+        final endTime = DateTime.now().add(const Duration(minutes: 30));
+        final currentRun = PartialRunData(
+          id: 1,
+          secondsRemaining: 1800,
+          endTime: endTime,
+        );
 
-      // Act
-      await useCase.execute(
-        currentRun: currentRun,
-        totalDurationInSeconds: 1800,
-        isPaused: true,
-      );
+        // Act
+        await useCase.execute(
+          currentRun: currentRun,
+          totalDurationInSeconds: 1800,
+          isPaused: true,
+        );
 
-      // Assert
-      expect(fakeHistoryRepository.saveCompletedSessionCalledCount, 1);
-      expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
-    });
+        // Assert
+        expect(fakeHistoryRepository.saveCompletedSessionCalledCount, 1);
+        expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
+      },
+    );
   });
 }

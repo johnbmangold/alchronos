@@ -34,9 +34,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: HomeBody(),
-    );
+    return const Scaffold(body: HomeBody());
   }
 }
 
@@ -61,13 +59,13 @@ class HomeBody extends ConsumerWidget {
       child: switch (state) {
         (HomeStart _) => const HomeStartView(),
         (final HomeRunning runningState) => HomeRunningView(
-            partialRunData: runningState.partialRunData,
-            totalDurationInSeconds: runningState.totalDurationInSeconds,
-          ),
+          partialRunData: runningState.partialRunData,
+          totalDurationInSeconds: runningState.totalDurationInSeconds,
+        ),
         (final HomeError errorState) => _ErrorView(
-            message: errorState.message,
-            onRetry: () => ref.read(homeNotifierProvider.notifier).init(),
-          ),
+          message: errorState.message,
+          onRetry: () => ref.read(homeNotifierProvider.notifier).init(),
+        ),
         (_) => const LoadingView(),
       },
     );
@@ -75,10 +73,7 @@ class HomeBody extends ConsumerWidget {
 }
 
 class _ErrorView extends StatelessWidget {
-  const new({
-    required this.message,
-    required this.onRetry,
-  });
+  const new({required this.message, required this.onRetry});
 
   final String message;
   final VoidCallback onRetry;
@@ -91,11 +86,7 @@ class _ErrorView extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.error_outline,
-              size: 64,
-              color: Colors.red,
-            ),
+            const Icon(Icons.error_outline, size: 64, color: Colors.red),
             const SizedBox(height: 16),
             Text(
               'Oops! Something went wrong',

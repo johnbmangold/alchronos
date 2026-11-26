@@ -40,8 +40,9 @@ void main() {
 
       test('returns user-friendly message for NotificationException', () {
         // Arrange
-        const exception =
-            NotificationException('Notification permission denied');
+        const exception = NotificationException(
+          'Notification permission denied',
+        );
 
         // Act
         final message = ErrorHandler.getUserFriendlyMessage(exception);

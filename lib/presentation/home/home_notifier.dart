@@ -48,8 +48,9 @@ class HomeNotifier extends Notifier<HomeState> {
           : timerDuration.minutes;
 
       final partialRunRepo = ref.read(partialRunRepositoryProvider);
-      final partialRun =
-          await partialRunRepo.getPartialRunAfterTime(DateTime.now());
+      final partialRun = await partialRunRepo.getPartialRunAfterTime(
+        DateTime.now(),
+      );
 
       if (partialRun == null) {
         performanceService.trackTimerEvent('start_fresh');
@@ -112,10 +113,7 @@ class HomeNotifier extends Notifier<HomeState> {
     if (currentState is HomeRunning && !currentState.isPaused) {
       final pauseTimerUseCase = ref.read(pauseTimerUseCaseProvider);
       await pauseTimerUseCase.execute(currentState.totalDurationInSeconds);
-      state = currentState.copyWith(
-        isPaused: true,
-        pausedAt: DateTime.now(),
-      );
+      state = currentState.copyWith(isPaused: true, pausedAt: DateTime.now());
     }
   }
 
@@ -125,9 +123,7 @@ class HomeNotifier extends Notifier<HomeState> {
     if (currentState is HomeRunning && currentState.isPaused) {
       final resumeTimerUseCase = ref.read(resumeTimerUseCaseProvider);
       await resumeTimerUseCase.execute(currentState.totalDurationInSeconds);
-      state = currentState.copyWith(
-        isPaused: false,
-      );
+      state = currentState.copyWith(isPaused: false);
     }
   }
 
@@ -209,8 +205,8 @@ class HomeNotifier extends Notifier<HomeState> {
 /// Provider to get the latest configured timer duration.
 final currentTimerDurationProvider =
     AsyncNotifierProvider<CurrentTimerDurationNotifier, int>(() {
-  return CurrentTimerDurationNotifier();
-});
+      return CurrentTimerDurationNotifier();
+    });
 
 /// Async notifier for fetching and refreshing the current timer duration.
 class CurrentTimerDurationNotifier extends AsyncNotifier<int> {

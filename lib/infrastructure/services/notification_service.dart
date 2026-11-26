@@ -39,12 +39,14 @@ class NotificationService {
     final initializationSettingsAndroid = _getAndroidSettings();
 
     // Darwin notification categories (channels)
-    final darwinNotificationCategories =
-        _getDarwinCategories(navigationActionId);
+    final darwinNotificationCategories = _getDarwinCategories(
+      navigationActionId,
+    );
 
     // Darwin notification settings
-    final initializationSettingsDarwin =
-        _getDarwinSettings(darwinNotificationCategories);
+    final initializationSettingsDarwin = _getDarwinSettings(
+      darwinNotificationCategories,
+    );
 
     // Linux Notification Settings
     final initializationSettingsLinux = _getLinuxSettings();
@@ -136,7 +138,7 @@ class NotificationService {
     final notificationAppLaunchDetails = !kIsWeb && Platform.isLinux
         ? null
         : await flutterLocalNotificationsPlugin
-            .getNotificationAppLaunchDetails();
+              .getNotificationAppLaunchDetails();
 
     // determine if action is needed from selected notification
     if (notificationAppLaunchDetails?.didNotificationLaunchApp ?? false) {
@@ -148,9 +150,10 @@ class NotificationService {
   Future<void> _requestAndroidNotificationPermission() async {
     if (!Platform.isAndroid) return;
 
-    final androidImplementation =
-        flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+    final androidImplementation = flutterLocalNotificationsPlugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     await androidImplementation?.requestNotificationsPermission();
   }

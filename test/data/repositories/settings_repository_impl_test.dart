@@ -50,18 +50,21 @@ void main() {
   });
 
   group('TimerDuration Preference', () {
-    test('readTimerDurationPreference returns standard when no data exists',
-        () async {
-      // Act
-      final result = await repository.readTimerDurationPreference();
+    test(
+      'readTimerDurationPreference returns standard when no data exists',
+      () async {
+        // Act
+        final result = await repository.readTimerDurationPreference();
 
-      // Assert
-      expect(result, TimerDuration.standard);
-      // Verify standard is written if missing
-      final storedValue =
-          await fakeDataSource.readValue(repository.timerDurationKey);
-      expect(storedValue, TimerDuration.standard.name);
-    });
+        // Assert
+        expect(result, TimerDuration.standard);
+        // Verify standard is written if missing
+        final storedValue = await fakeDataSource.readValue(
+          repository.timerDurationKey,
+        );
+        expect(storedValue, TimerDuration.standard.name);
+      },
+    );
 
     test('writeTimerDurationPreference saves correct value', () async {
       // Act

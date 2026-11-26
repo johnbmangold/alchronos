@@ -6,9 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Provider for the [HistoryRepositoryImpl].
 final historyRepositoryProvider = Provider<HistoryRepository>((ref) {
-  return HistoryRepositoryImpl(
-    appDatabase: ref.watch(databaseProvider),
-  );
+  return HistoryRepositoryImpl(appDatabase: ref.watch(databaseProvider));
 });
 
 /// Implementation of [HistoryRepository] utilizing a Drift database.
@@ -66,10 +64,7 @@ class HistoryRepositoryImpl implements HistoryRepository {
     DateTime? endDate,
   }) async {
     try {
-      final sessions = await getHistory(
-        startDate: startDate,
-        endDate: endDate,
-      );
+      final sessions = await getHistory(startDate: startDate, endDate: endDate);
 
       if (sessions.isEmpty) {
         return TimerStatistics.empty();
@@ -81,8 +76,10 @@ class HistoryRepositoryImpl implements HistoryRepository {
         (sum, session) => sum + session.durationMinutes,
       );
       final averageMinutes = totalMinutes / totalSessions;
-      final totalPauses =
-          sessions.fold<int>(0, (sum, session) => sum + session.pauseCount);
+      final totalPauses = sessions.fold<int>(
+        0,
+        (sum, session) => sum + session.pauseCount,
+      );
       final sessionsWithPauses = sessions.where((s) => s.wasPaused).length;
 
       // Find most common duration

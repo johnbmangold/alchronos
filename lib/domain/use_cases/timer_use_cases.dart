@@ -124,10 +124,7 @@ final pauseTimerUseCaseProvider = Provider<PauseTimerUseCase>((ref) {
 /// Use case that handles pausing the timer.
 class PauseTimerUseCase {
   /// Creates a [PauseTimerUseCase].
-  new({
-    required this.performanceService,
-    required this.hapticService,
-  });
+  new({required this.performanceService, required this.hapticService});
 
   /// The service for tracking performance and analytics.
   final PerformanceService performanceService;
@@ -157,10 +154,7 @@ final resumeTimerUseCaseProvider = Provider<ResumeTimerUseCase>((ref) {
 /// Use case that handles resuming the timer.
 class ResumeTimerUseCase {
   /// Creates a [ResumeTimerUseCase].
-  new({
-    required this.performanceService,
-    required this.hapticService,
-  });
+  new({required this.performanceService, required this.hapticService});
 
   /// The service for tracking performance and analytics.
   final PerformanceService performanceService;
@@ -230,8 +224,9 @@ class StopTimerUseCase {
   }) async {
     if (currentRun != null) {
       final durationMinutes = totalDurationInSeconds ~/ 60;
-      final startTime =
-          currentRun.endTime.subtract(Duration(minutes: durationMinutes));
+      final startTime = currentRun.endTime.subtract(
+        Duration(minutes: durationMinutes),
+      );
       final endTime = DateTime.now();
 
       await historyRepository.saveCompletedSession(

@@ -48,19 +48,21 @@ void main() {
   });
 
   group('initialize', () {
-    test('initializes flutterLocalNotificationsPlugin with correct settings',
-        () async {
-      await service.initialize(headless: true);
+    test(
+      'initializes flutterLocalNotificationsPlugin with correct settings',
+      () async {
+        await service.initialize(headless: true);
 
-      expect(fakePlugin.initializeCalledCount, 1);
+        expect(fakePlugin.initializeCalledCount, 1);
 
-      final settings = fakePlugin.lastInitializationSettings;
-      expect(settings, isNotNull);
-      expect(settings?.android, isNotNull);
-      expect(settings?.iOS, isNotNull);
-      expect(settings?.macOS, isNotNull);
-      expect(settings?.linux, isNotNull);
-    });
+        final settings = fakePlugin.lastInitializationSettings;
+        expect(settings, isNotNull);
+        expect(settings?.android, isNotNull);
+        expect(settings?.iOS, isNotNull);
+        expect(settings?.macOS, isNotNull);
+        expect(settings?.linux, isNotNull);
+      },
+    );
   });
 
   group('getNotificationId', () {

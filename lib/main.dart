@@ -36,11 +36,7 @@ Future<void> main() async {
   // Initialize background tasks
   await Workmanager().initialize(callbackDispatcher);
 
-  runApp(
-    const ProviderScope(
-      child: AlchronosApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: AlchronosApp()));
 }
 
 /// The callback dispatcher used by Workmanager to handle background tasks.
@@ -164,7 +160,10 @@ class _AlchronosAppState extends ConsumerState<AlchronosApp> {
               ),
             ),
           ),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
           supportedLocales: AppLocalizations.supportedLocales,
           home: const HomeScreen(),
         );

@@ -3,8 +3,9 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Provider for the [SecureStorageDataSource].
-final secureStorageDataSourceProvider =
-    Provider<SecureStorageDataSource>((ref) {
+final secureStorageDataSourceProvider = Provider<SecureStorageDataSource>((
+  ref,
+) {
   return SecureStorageDataSource(
     flutterSecureStorage: ref.watch(secureStorageProvider),
   );

@@ -24,10 +24,7 @@ class BackgroundTaskService {
       workmanagerUniqueName,
       workmanagerTaskName,
       initialDelay: Duration(minutes: minutes),
-      inputData: {
-        'title': title,
-        'message': message,
-      },
+      inputData: {'title': title, 'message': message},
     );
   }
 

@@ -6,10 +6,7 @@ abstract class PartialRunRepository {
   Future<PartialRunData?> getPartialRunAfterTime(DateTime time);
 
   /// Clears existing runs and stores a new partial run ending at [endTime].
-  Future<int> clearRunsAndPutPartialRun(
-    DateTime endTime,
-    int secondsRemaining,
-  );
+  Future<int> clearRunsAndPutPartialRun(DateTime endTime, int secondsRemaining);
 
   /// Counts the total number of stored partial runs.
   Future<int> count();

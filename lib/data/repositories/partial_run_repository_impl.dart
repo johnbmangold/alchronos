@@ -6,9 +6,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Provider for the [PartialRunRepositoryImpl].
 final partialRunRepositoryProvider = Provider<PartialRunRepository>((ref) {
-  return PartialRunRepositoryImpl(
-    appDatabase: ref.watch(databaseProvider),
-  );
+  return PartialRunRepositoryImpl(appDatabase: ref.watch(databaseProvider));
 });
 
 /// Implementation of [PartialRunRepository] utilizing a Drift database.

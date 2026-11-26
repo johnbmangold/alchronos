@@ -72,8 +72,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '19097124097',
     projectId: 'alchronos',
     storageBucket: 'alchronos.appspot.com',
-    iosClientId:
-        '19097124097-v7t5v940ik75750vb6l32lf0h9l7dh3r.apps.googleusercontent.com',
+    iosClientId: '19097124097-v7t5v940ik75750vb6l32lf0h9l7dh3r.apps.googleusercontent.com',
     iosBundleId: 'com.idlewild.alchronos',
   );
 
@@ -84,8 +83,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '19097124097',
     projectId: 'alchronos',
     storageBucket: 'alchronos.appspot.com',
-    iosClientId:
-        '19097124097-5fs28977cpbc0vr7v8l12kge2fsl8m6l.apps.googleusercontent.com',
+    iosClientId: '19097124097-5fs28977cpbc0vr7v8l12kge2fsl8m6l.apps.googleusercontent.com',
     iosBundleId: 'com.idlewild.alchronos.RunnerTests',
   );
 }

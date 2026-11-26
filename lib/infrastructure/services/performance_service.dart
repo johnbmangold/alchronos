@@ -46,8 +46,10 @@ class PerformanceService {
       unawaited(FirebaseCrashlytics.instance.log('Event: $eventName'));
       if (parameters != null) {
         unawaited(
-          FirebaseCrashlytics.instance
-              .setCustomKey('event_$eventName', parameters.toString()),
+          FirebaseCrashlytics.instance.setCustomKey(
+            'event_$eventName',
+            parameters.toString(),
+          ),
         );
       }
     }
@@ -100,8 +102,9 @@ class PerformanceService {
     // Report to Firebase Crashlytics in production
     if (!kDebugMode) {
       unawaited(
-        FirebaseCrashlytics.instance
-            .log('Performance: $operation - ${duration.inMilliseconds}ms'),
+        FirebaseCrashlytics.instance.log(
+          'Performance: $operation - ${duration.inMilliseconds}ms',
+        ),
       );
     }
   }

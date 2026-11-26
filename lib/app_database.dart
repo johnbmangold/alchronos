@@ -53,9 +53,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   /// Retrieves a partial run that is scheduled to end after the given [time].
-  Future<PartialRunData?> getPartialRunAfterTime({
-    required DateTime time,
-  }) {
+  Future<PartialRunData?> getPartialRunAfterTime({required DateTime time}) {
     final query = select(partialRun)
       ..where((t) => t.endTime.isBiggerThanValue(time))
       ..limit(1);
