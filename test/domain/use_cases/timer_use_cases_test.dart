@@ -49,6 +49,8 @@ class FakePartialRunRepository implements PartialRunRepository {
 
 class FakeHistoryRepository implements HistoryRepository {
   int saveCompletedSessionCalledCount = 0;
+  bool? lastWasPaused;
+  int? lastPauseCount;
 
   @override
   Future<void> saveCompletedSession({
@@ -59,6 +61,8 @@ class FakeHistoryRepository implements HistoryRepository {
     int? pauseCount,
   }) async {
     saveCompletedSessionCalledCount++;
+    lastWasPaused = wasPaused;
+    lastPauseCount = pauseCount;
   }
 
   @override
@@ -67,15 +71,24 @@ class FakeHistoryRepository implements HistoryRepository {
 
 class FakeNotificationService implements NotificationService {
   int scheduleReminderNotificationCalledCount = 0;
+  int cancelReminderNotificationCalledCount = 0;
+  Duration? lastDelayOverride;
 
   @override
   Future<void> scheduleReminderNotification(
     int reminderMinutes,
     int totalMinutes,
     String drinkTimerComplete,
-    String notificationMessage,
-  ) async {
+    String notificationMessage, {
+    Duration? delayOverride,
+  }) async {
     scheduleReminderNotificationCalledCount++;
+    lastDelayOverride = delayOverride;
+  }
+
+  @override
+  Future<void> cancelReminderNotification() async {
+    cancelReminderNotificationCalledCount++;
   }
 
   @override
@@ -84,7 +97,9 @@ class FakeNotificationService implements NotificationService {
 
 class FakeBackgroundTaskService implements BackgroundTaskService {
   int scheduleTimerTaskCalledCount = 0;
+  int scheduleTimerTaskWithDelayCalledCount = 0;
   int cancelTimerTaskCalledCount = 0;
+  Duration? lastScheduledDelay;
 
   @override
   Future<void> scheduleTimerTask(
@@ -93,6 +108,16 @@ class FakeBackgroundTaskService implements BackgroundTaskService {
     String notificationMessage,
   ) async {
     scheduleTimerTaskCalledCount++;
+  }
+
+  @override
+  Future<void> scheduleTimerTaskWithDelay(
+    Duration delay,
+    String title,
+    String message,
+  ) async {
+    scheduleTimerTaskWithDelayCalledCount++;
+    lastScheduledDelay = delay;
   }
 
   @override
@@ -256,19 +281,29 @@ void main() {
 
     setUp(() {
       useCase = PauseTimerUseCase(
+        backgroundTaskService: fakeBackgroundTaskService,
+        notificationService: fakeNotificationService,
         performanceService: fakePerformanceService,
         hapticService: fakeHapticService,
       );
     });
 
-    test('should track pause event and trigger haptics', () async {
-      // Act
-      await useCase.execute(120);
+    test(
+      'should cancel tasks/reminders, track pause, and trigger haptics',
+      () async {
+        // Act
+        await useCase.execute(120);
 
-      // Assert
-      expect(fakePerformanceService.trackTimerEventCalledCount, 1);
-      expect(fakeHapticService.timerToggleCalledCount, 1);
-    });
+        // Assert
+        expect(fakeBackgroundTaskService.cancelTimerTaskCalledCount, 1);
+        expect(
+          fakeNotificationService.cancelReminderNotificationCalledCount,
+          1,
+        );
+        expect(fakePerformanceService.trackTimerEventCalledCount, 1);
+        expect(fakeHapticService.timerToggleCalledCount, 1);
+      },
+    );
   });
 
   group('ResumeTimerUseCase', () {
@@ -276,19 +311,54 @@ void main() {
 
     setUp(() {
       useCase = ResumeTimerUseCase(
+        settingsRepository: fakeSettingsRepository,
+        partialRunRepository: fakePartialRunRepository,
+        backgroundTaskService: fakeBackgroundTaskService,
+        notificationService: fakeNotificationService,
         performanceService: fakePerformanceService,
         hapticService: fakeHapticService,
       );
     });
 
-    test('should track resume event and trigger haptics', () async {
-      // Act
-      await useCase.execute(180);
+    test(
+      'should reschedule task, persist run, track resume, and trigger haptics',
+      () async {
+        // Arrange
+        fakeSettingsRepository
+          ..reminderEnabled = true
+          ..reminderMinutes = 5;
 
-      // Assert
-      expect(fakePerformanceService.trackTimerEventCalledCount, 1);
-      expect(fakeHapticService.timerToggleCalledCount, 1);
-    });
+        // Act
+        final updatedRun = await useCase.execute(
+          remainingSeconds: 900,
+          totalDurationInSeconds: 1800,
+          drinkTimerComplete: 'Done',
+          notificationMessage: 'Message',
+        );
+
+        // Assert
+        expect(fakePartialRunRepository.clearRunsCalledCount, 1);
+        expect(
+          fakeBackgroundTaskService.scheduleTimerTaskWithDelayCalledCount,
+          1,
+        );
+        expect(
+          fakeBackgroundTaskService.lastScheduledDelay,
+          const Duration(seconds: 900),
+        );
+        expect(
+          fakeNotificationService.scheduleReminderNotificationCalledCount,
+          1,
+        );
+        expect(
+          fakeNotificationService.lastDelayOverride,
+          const Duration(seconds: 600),
+        );
+        expect(fakePerformanceService.trackTimerEventCalledCount, 1);
+        expect(fakeHapticService.timerToggleCalledCount, 1);
+        expect(updatedRun.secondsRemaining, 1800);
+      },
+    );
   });
 
   group('StopTimerUseCase', () {
@@ -302,6 +372,7 @@ void main() {
         audioService: fakeAudioService,
         performanceService: fakePerformanceService,
         backgroundTaskService: fakeBackgroundTaskService,
+        notificationService: fakeNotificationService,
       );
     });
 
@@ -319,6 +390,10 @@ void main() {
         expect(fakeHistoryRepository.saveCompletedSessionCalledCount, 0);
         expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
         expect(fakeBackgroundTaskService.cancelTimerTaskCalledCount, 1);
+        expect(
+          fakeNotificationService.cancelReminderNotificationCalledCount,
+          1,
+        );
         expect(fakeHapticService.timerStopCalledCount, 1);
         expect(fakeAudioService.playButtonClickSoundCalledCount, 1);
         expect(fakePerformanceService.trackTimerEventCalledCount, 1);
@@ -326,7 +401,7 @@ void main() {
     );
 
     test(
-      'should stop timer, clean up, and save history if currentRun exists',
+      'should stop timer, clean up, and save history with pauseCount',
       () async {
         // Arrange
         final endTime = DateTime.now().add(const Duration(minutes: 30));
@@ -340,12 +415,19 @@ void main() {
         await useCase.execute(
           currentRun: currentRun,
           totalDurationInSeconds: 1800,
-          isPaused: true,
+          isPaused: false,
+          pauseCount: 2,
         );
 
         // Assert
         expect(fakeHistoryRepository.saveCompletedSessionCalledCount, 1);
+        expect(fakeHistoryRepository.lastWasPaused, isTrue);
+        expect(fakeHistoryRepository.lastPauseCount, 2);
         expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
+        expect(
+          fakeNotificationService.cancelReminderNotificationCalledCount,
+          1,
+        );
       },
     );
   });

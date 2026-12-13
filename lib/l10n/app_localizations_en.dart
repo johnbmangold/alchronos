@@ -54,7 +54,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutAlchronosPart3 =>
-      'With that goal in mind, Alchronos helps to pace drinking to a maximum of one alcoholic beverage per hour so your body can process the alcohol without getting overwhelmed. Please, always drink responsbily and never in excess.';
+      'With that goal in mind, Alchronos helps to pace drinking to a maximum of one alcoholic beverage per hour so your body can process the alcohol without getting overwhelmed. Please, always drink responsibly and never in excess.';
 
   @override
   String get aboutAlchronosPart4 =>

@@ -34,8 +34,11 @@ class HomeStartView extends ConsumerWidget {
         );
 
     // Start timer (haptics and audio are handled in the use case)
-    await notifier.writeCustomDuration(minutes);
-    await notifier.start(l10n.drinkTimerComplete, l10n.notificationMessage);
+    await notifier.start(
+      l10n.drinkTimerComplete,
+      l10n.notificationMessage,
+      overrideMinutes: minutes,
+    );
   }
 
   @override
@@ -292,6 +295,7 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
   final TextEditingController _customMinutesController =
       TextEditingController();
   int _customMinutes = 60;
+  String? _validationError;
 
   @override
   void initState() {
@@ -371,6 +375,11 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
                 leading: const Radio<TimerDuration>(
                   value: TimerDuration.custom,
                 ),
+                onTap: () {
+                  setState(() {
+                    _currentDuration = TimerDuration.custom;
+                  });
+                },
               ),
               if (_currentDuration == TimerDuration.custom) ...[
                 Padding(
@@ -382,8 +391,14 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
                       labelText: widget.l10n.customMinutesLabel,
                       hintText: '60',
                       suffixText: widget.l10n.minutes,
+                      errorText: _validationError,
                     ),
                     onChanged: (value) {
+                      if (_validationError != null) {
+                        setState(() {
+                          _validationError = null;
+                        });
+                      }
                       final minutes = int.tryParse(value);
                       if (minutes != null && minutes > 0) {
                         setState(() {
@@ -434,8 +449,15 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
 
     var durationToSave = _currentDuration!;
     if (_currentDuration == TimerDuration.custom) {
+      final parsedMinutes = int.tryParse(_customMinutesController.text.trim());
+      if (parsedMinutes == null || parsedMinutes <= 0 || parsedMinutes > 1440) {
+        setState(() {
+          _validationError = 'Enter a value between 1 and 1440';
+        });
+        return;
+      }
       durationToSave = TimerDuration.custom;
-      await notifier.writeCustomDuration(_customMinutes);
+      await notifier.writeCustomDuration(parsedMinutes);
     }
 
     await notifier.writePreferredDuration(durationToSave);

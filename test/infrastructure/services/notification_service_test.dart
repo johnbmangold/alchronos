@@ -7,6 +7,9 @@ class FakeFlutterLocalNotificationsPlugin
     implements FlutterLocalNotificationsPlugin {
   int initializeCalledCount = 0;
   int zonedScheduleCalledCount = 0;
+  int cancelCalledCount = 0;
+  int? lastCancelledId;
+  Map<Symbol, dynamic>? lastZonedScheduleNamedArgs;
   InitializationSettings? lastInitializationSettings;
 
   @override
@@ -24,6 +27,16 @@ class FakeFlutterLocalNotificationsPlugin
     }
     if (invocation.memberName == #zonedSchedule) {
       zonedScheduleCalledCount++;
+      lastZonedScheduleNamedArgs = invocation.namedArguments;
+      return Future<void>.value();
+    }
+    if (invocation.memberName == #cancel) {
+      cancelCalledCount++;
+      if (invocation.namedArguments.containsKey(#id)) {
+        lastCancelledId = invocation.namedArguments[#id] as int?;
+      } else if (invocation.positionalArguments.isNotEmpty) {
+        lastCancelledId = invocation.positionalArguments.first as int?;
+      }
       return Future<void>.value();
     }
     if (invocation.memberName == #getNotificationAppLaunchDetails) {
@@ -73,19 +86,50 @@ void main() {
   });
 
   group('getNotificationDetailsTimesUp', () {
-    test('returns AndroidNotificationDetails for times up', () {
+    test('returns notification details for all platforms', () {
       final details = service.getNotificationDetailsTimesUp();
       expect(details.android?.channelId, 'times_up');
       expect(details.android?.importance, Importance.max);
       expect(details.android?.priority, Priority.max);
+      expect(details.iOS, isNotNull);
+      expect(details.macOS, isNotNull);
+      expect(details.linux, isNotNull);
     });
   });
 
   group('scheduleReminderNotification', () {
-    test('schedules notification with correct time delta', () async {
-      await service.scheduleReminderNotification(5, 30, 'Title', 'Message');
+    test(
+      'schedules one-shot notification with cross-platform details',
+      () async {
+        await service.scheduleReminderNotification(5, 30, 'Title', 'Message');
 
-      expect(fakePlugin.zonedScheduleCalledCount, 1);
+        expect(fakePlugin.zonedScheduleCalledCount, 1);
+        final args = fakePlugin.lastZonedScheduleNamedArgs!;
+        expect(args[#matchDateTimeComponents], isNull);
+        final details = args[#notificationDetails] as NotificationDetails?;
+        expect(details?.android, isNotNull);
+        expect(details?.iOS, isNotNull);
+        expect(details?.macOS, isNotNull);
+        expect(details?.linux, isNotNull);
+      },
+    );
+
+    test('skips scheduling when delay is zero or negative', () async {
+      await service.scheduleReminderNotification(30, 30, 'Title', 'Message');
+
+      expect(fakePlugin.zonedScheduleCalledCount, 0);
+    });
+  });
+
+  group('cancelReminderNotification', () {
+    test('cancels the reminder notification by ID', () async {
+      await service.cancelReminderNotification();
+
+      expect(fakePlugin.cancelCalledCount, 1);
+      expect(
+        fakePlugin.lastCancelledId,
+        NotificationService.reminderNotificationId,
+      );
     });
   });
 }

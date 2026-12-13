@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:alchronos/firebase_options.dart';
 import 'package:alchronos/home/views/home_screen.dart';
@@ -33,8 +34,10 @@ Future<void> main() async {
 
   await initFirebase();
 
-  // Initialize background tasks
-  await Workmanager().initialize(callbackDispatcher);
+  // Initialize background tasks on supported mobile platforms
+  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+    await Workmanager().initialize(callbackDispatcher);
+  }
 
   runApp(const ProviderScope(child: AlchronosApp()));
 }
@@ -44,8 +47,8 @@ Future<void> main() async {
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     await showNotificationInBackground(
-      inputData?[workmanagerTitleKey].toString() ?? fallbackTitle,
-      inputData?[workmanagerMessageKey].toString() ?? fallbackMessage,
+      inputData?[workmanagerTitleKey]?.toString() ?? fallbackTitle,
+      inputData?[workmanagerMessageKey]?.toString() ?? fallbackMessage,
     );
     return true;
   });
@@ -55,14 +58,16 @@ void callbackDispatcher() {
 Future<void> initFirebase() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
-  FlutterError.onError = (errorDetails) async {
-    await FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-  };
+  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
+    FlutterError.onError = (errorDetails) async {
+      await FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
+    };
 
-  PlatformDispatcher.instance.onError = (error, stack) {
-    unawaited(FirebaseCrashlytics.instance.recordError(error, stack));
-    return true;
-  };
+    PlatformDispatcher.instance.onError = (error, stack) {
+      unawaited(FirebaseCrashlytics.instance.recordError(error, stack));
+      return true;
+    };
+  }
 }
 
 /// The root widget of the Alchronos application.

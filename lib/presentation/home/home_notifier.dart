@@ -8,21 +8,9 @@ import 'package:alchronos/data/repositories/settings_repository_impl.dart';
 import 'package:alchronos/domain/use_cases/timer_use_cases.dart';
 import 'package:alchronos/home/views/views.dart';
 import 'package:alchronos/infrastructure/services/performance_service.dart';
+import 'package:alchronos/main.dart';
 import 'package:alchronos/presentation/home/home_state.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
-
-/// Provider for observing the current timer duration stream.
-final durationStreamProvider = StreamProvider<int>((ref) {
-  final controller = StreamController<int>();
-
-  ref
-    ..onDispose(controller.close)
-    ..listen(homeNotifierProvider, (previous, next) async {
-      // Just to fetch when duration changes
-    });
-
-  return controller.stream;
-});
 
 /// Notifier Provider responsible for state management on the Home screen.
 final homeNotifierProvider = NotifierProvider<HomeNotifier, HomeState>(() {
@@ -58,10 +46,17 @@ class HomeNotifier extends Notifier<HomeState> {
         return;
       }
 
-      performanceService.trackTimerEvent('resume_existing', duration: minutes);
+      final totalDurationInSeconds = partialRun.secondsRemaining > 0
+          ? partialRun.secondsRemaining
+          : minutes * 60;
+
+      performanceService.trackTimerEvent(
+        'resume_existing',
+        duration: totalDurationInSeconds ~/ 60,
+      );
       state = HomeRunning(
         partialRunData: partialRun,
-        totalDurationInSeconds: minutes * 60,
+        totalDurationInSeconds: totalDurationInSeconds,
       );
     } on Exception catch (error) {
       await ErrorHandler.handleError(
@@ -82,11 +77,13 @@ class HomeNotifier extends Notifier<HomeState> {
       PartialRunData? currentRun;
       var totalDuration = 0;
       var isPaused = false;
+      var pauseCount = 0;
 
       if (currentState is HomeRunning) {
         currentRun = currentState.partialRunData;
         totalDuration = currentState.totalDurationInSeconds;
         isPaused = currentState.isPaused;
+        pauseCount = currentState.pauseCount;
       }
 
       final stopTimerUseCase = ref.read(stopTimerUseCaseProvider);
@@ -94,6 +91,7 @@ class HomeNotifier extends Notifier<HomeState> {
         currentRun: currentRun,
         totalDurationInSeconds: totalDuration,
         isPaused: isPaused,
+        pauseCount: pauseCount,
       );
 
       state = HomeStart();
@@ -111,9 +109,18 @@ class HomeNotifier extends Notifier<HomeState> {
   Future<void> pauseTimer() async {
     final currentState = state;
     if (currentState is HomeRunning && !currentState.isPaused) {
+      final remaining = currentState.partialRunData.endTime
+          .difference(DateTime.now())
+          .inSeconds
+          .clamp(0, currentState.totalDurationInSeconds);
       final pauseTimerUseCase = ref.read(pauseTimerUseCaseProvider);
       await pauseTimerUseCase.execute(currentState.totalDurationInSeconds);
-      state = currentState.copyWith(isPaused: true, pausedAt: DateTime.now());
+      state = currentState.copyWith(
+        isPaused: true,
+        pausedAt: DateTime.now(),
+        remainingSecondsWhenPaused: remaining,
+        pauseCount: currentState.pauseCount + 1,
+      );
     }
   }
 
@@ -121,25 +128,54 @@ class HomeNotifier extends Notifier<HomeState> {
   Future<void> resumeTimer() async {
     final currentState = state;
     if (currentState is HomeRunning && currentState.isPaused) {
+      final remaining =
+          currentState.remainingSecondsWhenPaused ??
+          currentState.partialRunData.endTime
+              .difference(DateTime.now())
+              .inSeconds;
+
+      if (remaining <= 0) {
+        await reset();
+        return;
+      }
+
       final resumeTimerUseCase = ref.read(resumeTimerUseCaseProvider);
-      await resumeTimerUseCase.execute(currentState.totalDurationInSeconds);
-      state = currentState.copyWith(isPaused: false);
+      final updatedRun = await resumeTimerUseCase.execute(
+        remainingSeconds: remaining,
+        totalDurationInSeconds: currentState.totalDurationInSeconds,
+        drinkTimerComplete: currentState.completionTitle.isNotEmpty
+            ? currentState.completionTitle
+            : fallbackTitle,
+        notificationMessage: currentState.completionMessage.isNotEmpty
+            ? currentState.completionMessage
+            : fallbackMessage,
+      );
+      state = currentState.copyWith(
+        partialRunData: updatedRun,
+        isPaused: false,
+        clearPauseState: true,
+      );
     }
   }
 
-  /// Starts the timer using current preferences and updates the UI state.
+  /// Starts the timer using current preferences (or [overrideMinutes] if
+  /// provided) and updates the UI state.
   Future<void> start(
     String drinkTimerComplete,
     String notificationMessage, {
-    bool enableReminder = false,
-    int reminderMinutes = 5,
+    int? overrideMinutes,
   }) async {
     try {
-      final settingsRepo = ref.read(settingsRepositoryProvider);
-      final timerDuration = await settingsRepo.readTimerDurationPreference();
-      final minutes = timerDuration.isCustom
-          ? await settingsRepo.readCustomDuration()
-          : timerDuration.minutes;
+      final int minutes;
+      if (overrideMinutes != null) {
+        minutes = overrideMinutes;
+      } else {
+        final settingsRepo = ref.read(settingsRepositoryProvider);
+        final timerDuration = await settingsRepo.readTimerDurationPreference();
+        minutes = timerDuration.isCustom
+            ? await settingsRepo.readCustomDuration()
+            : timerDuration.minutes;
+      }
 
       final startTimerUseCase = ref.read(startTimerUseCaseProvider);
       final partialRun = await startTimerUseCase.execute(
@@ -151,6 +187,8 @@ class HomeNotifier extends Notifier<HomeState> {
       state = HomeRunning(
         partialRunData: partialRun,
         totalDurationInSeconds: minutes * 60,
+        completionTitle: drinkTimerComplete,
+        completionMessage: notificationMessage,
       );
     } on Exception catch (error) {
       await ErrorHandler.handleError(

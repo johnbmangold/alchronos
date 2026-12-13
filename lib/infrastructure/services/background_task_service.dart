@@ -15,15 +15,25 @@ class BackgroundTaskService {
   final workmanagerTaskName = 'com.idlewild.alchronos.drink.timer.start';
 
   /// Schedules a timer task to run in the background after [minutes].
-  Future<void> scheduleTimerTask(
-    int minutes,
+  Future<void> scheduleTimerTask(int minutes, String title, String message) {
+    return scheduleTimerTaskWithDelay(
+      Duration(minutes: minutes),
+      title,
+      message,
+    );
+  }
+
+  /// Schedules a timer task to run in the background after [delay].
+  Future<void> scheduleTimerTaskWithDelay(
+    Duration delay,
     String title,
     String message,
   ) async {
     await Workmanager().registerOneOffTask(
       workmanagerUniqueName,
       workmanagerTaskName,
-      initialDelay: Duration(minutes: minutes),
+      initialDelay: delay,
+      existingWorkPolicy: ExistingWorkPolicy.replace,
       inputData: {'title': title, 'message': message},
     );
   }

@@ -61,6 +61,8 @@ class HomeBody extends ConsumerWidget {
         (final HomeRunning runningState) => HomeRunningView(
           partialRunData: runningState.partialRunData,
           totalDurationInSeconds: runningState.totalDurationInSeconds,
+          isPaused: runningState.isPaused,
+          remainingSecondsWhenPaused: runningState.remainingSecondsWhenPaused,
         ),
         (final HomeError errorState) => _ErrorView(
           message: errorState.message,

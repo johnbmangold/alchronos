@@ -29,6 +29,10 @@ class HomeRunning extends HomeState {
     required this.totalDurationInSeconds,
     this.isPaused = false,
     this.pausedAt,
+    this.remainingSecondsWhenPaused,
+    this.pauseCount = 0,
+    this.completionTitle = '',
+    this.completionMessage = '',
   });
 
   /// Data describing the currently running timer session.
@@ -43,20 +47,44 @@ class HomeRunning extends HomeState {
   /// The timestamp when the timer was paused.
   final DateTime? pausedAt;
 
+  /// The remaining seconds captured at the moment the timer was paused.
+  final int? remainingSecondsWhenPaused;
+
+  /// The number of times the timer has been paused during this session.
+  final int pauseCount;
+
+  /// The notification title to use when the timer completes.
+  final String completionTitle;
+
+  /// The notification message to use when the timer completes.
+  final String completionMessage;
+
   /// Creates a copy of this state with the given fields replaced by
-  /// the new values.
+  /// the new values. Set [clearPauseState] to true to clear [pausedAt]
+  /// and [remainingSecondsWhenPaused].
   HomeRunning copyWith({
     PartialRunData? partialRunData,
     int? totalDurationInSeconds,
     bool? isPaused,
     DateTime? pausedAt,
+    int? remainingSecondsWhenPaused,
+    int? pauseCount,
+    String? completionTitle,
+    String? completionMessage,
+    bool clearPauseState = false,
   }) {
     return HomeRunning(
       partialRunData: partialRunData ?? this.partialRunData,
       totalDurationInSeconds:
           totalDurationInSeconds ?? this.totalDurationInSeconds,
       isPaused: isPaused ?? this.isPaused,
-      pausedAt: pausedAt ?? this.pausedAt,
+      pausedAt: clearPauseState ? null : (pausedAt ?? this.pausedAt),
+      remainingSecondsWhenPaused: clearPauseState
+          ? null
+          : (remainingSecondsWhenPaused ?? this.remainingSecondsWhenPaused),
+      pauseCount: pauseCount ?? this.pauseCount,
+      completionTitle: completionTitle ?? this.completionTitle,
+      completionMessage: completionMessage ?? this.completionMessage,
     );
   }
 }

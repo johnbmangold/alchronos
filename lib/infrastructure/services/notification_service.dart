@@ -21,6 +21,9 @@ class NotificationService {
   /// [flutterLocalNotificationsPlugin].
   const new({required this.flutterLocalNotificationsPlugin});
 
+  /// The notification ID used for scheduled reminder notifications.
+  static const int reminderNotificationId = 1;
+
   /// The underlying [FlutterLocalNotificationsPlugin] used for notifications.
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
 
@@ -72,6 +75,9 @@ class NotificationService {
   NotificationDetails getNotificationDetailsTimesUp() {
     return NotificationDetails(
       android: _getAndroidNotificationDetailsTimesUp(),
+      iOS: const DarwinNotificationDetails(),
+      macOS: const DarwinNotificationDetails(),
+      linux: const LinuxNotificationDetails(),
     );
   }
 
@@ -86,12 +92,17 @@ class NotificationService {
     int reminderMinutes,
     int totalMinutes,
     String title,
-    String message,
-  ) async {
-    final reminderDelay = Duration(minutes: totalMinutes - reminderMinutes);
+    String message, {
+    Duration? delayOverride,
+  }) async {
+    final reminderDelay =
+        delayOverride ?? Duration(minutes: totalMinutes - reminderMinutes);
+    if (reminderDelay <= Duration.zero) {
+      return;
+    }
 
     await flutterLocalNotificationsPlugin.zonedSchedule(
-      id: 1, // Unique ID for reminder
+      id: reminderNotificationId,
       title: 'Timer Reminder',
       body: 'Your timer will complete in $reminderMinutes minutes',
       scheduledDate: tz.TZDateTime.now(tz.local).add(reminderDelay),
@@ -103,10 +114,17 @@ class NotificationService {
           importance: Importance.high,
           priority: Priority.high,
         ),
+        iOS: DarwinNotificationDetails(),
+        macOS: DarwinNotificationDetails(),
+        linux: LinuxNotificationDetails(),
       ),
       androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
     );
+  }
+
+  /// Cancels any scheduled timer reminder notification.
+  Future<void> cancelReminderNotification() async {
+    await flutterLocalNotificationsPlugin.cancel(id: reminderNotificationId);
   }
 
   Future<void> _initializeFlutterLocalNotificationsPlugin(

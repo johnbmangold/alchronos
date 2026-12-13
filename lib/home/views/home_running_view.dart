@@ -15,6 +15,8 @@ class HomeRunningView extends ConsumerStatefulWidget {
   const new({
     required this.partialRunData,
     required this.totalDurationInSeconds,
+    this.isPaused = false,
+    this.remainingSecondsWhenPaused,
     super.key,
   });
 
@@ -24,23 +26,28 @@ class HomeRunningView extends ConsumerStatefulWidget {
   /// The total duration of the timer in seconds.
   final int totalDurationInSeconds;
 
+  /// Whether the timer is currently paused.
+  final bool isPaused;
+
+  /// The remaining seconds captured when the timer was paused.
+  final int? remainingSecondsWhenPaused;
+
   @override
   ConsumerState<HomeRunningView> createState() => _HomeRunningViewState();
 }
 
 class _HomeRunningViewState extends ConsumerState<HomeRunningView>
     with WidgetsBindingObserver, TickerProviderStateMixin {
-  late Timer _timer;
+  Timer? _timer;
   final _oneSecond = const Duration(seconds: 1);
   String _formattedDuration = '';
   double _opacity = 0;
-  late int _timeInSeconds;
+  int _timeInSeconds = 0;
 
   /// The width and height of the lottie animation.
   final double lottieWidthHeight = 100;
 
   late final AnimationController _controller;
-  bool _isPaused = false;
 
   @override
   void initState() {
@@ -48,13 +55,23 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
 
     _controller = AnimationController(vsync: this);
     WidgetsBinding.instance.addObserver(this);
-    _getDurationSeconds();
+    _syncRemainingTime(fromInitState: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeRunningView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+
+    if (widget.isPaused != oldWidget.isPaused ||
+        widget.partialRunData.endTime != oldWidget.partialRunData.endTime) {
+      _syncRemainingTime(fromInitState: false);
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _timer.cancel();
+    _timer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -63,8 +80,11 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
 
-    if (state == AppLifecycleState.resumed) {
-      _getDurationSeconds();
+    if (state == AppLifecycleState.resumed && !widget.isPaused) {
+      _syncRemainingTime(fromInitState: false);
+      if (mounted) {
+        setState(() {});
+      }
     }
   }
 
@@ -174,7 +194,7 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
                             ),
                             semanticsLabel: l10n.runningTimerSemanticsLabel,
                           ),
-                          if (_isPaused)
+                          if (widget.isPaused)
                             Text(
                               l10n.paused,
                               style: TextStyle(
@@ -194,7 +214,7 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (_isPaused)
+                  if (widget.isPaused)
                     Semantics(
                       button: true,
                       label: 'Resume timer',
@@ -253,13 +273,14 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
   }
 
   void _startTimer() {
+    _timer?.cancel();
     _timer = Timer.periodic(_oneSecond, (timer) {
       if (_timeInSeconds <= 0) {
-        _timer.cancel();
+        _timer?.cancel();
         // This is intentionally not awaited as we don't need
         // to wait for the reset to complete
         unawaited(ref.read(homeNotifierProvider.notifier).reset());
-      } else if (!_isPaused) {
+      } else if (!widget.isPaused) {
         _timeInSeconds--;
         _calculateTimeDisplay();
         // Only call setState if the display actually changed
@@ -271,29 +292,27 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
   }
 
   Future<void> _pauseTimer() async {
-    setState(() {
-      _isPaused = true;
-    });
     await ref.read(homeNotifierProvider.notifier).pauseTimer();
   }
 
   Future<void> _resumeTimer() async {
-    setState(() {
-      _isPaused = false;
-    });
     await ref.read(homeNotifierProvider.notifier).resumeTimer();
   }
 
   void _calculateTimeDisplay() {
     final timeDifference = Duration(seconds: _timeInSeconds);
-    final calculatedOpacity =
-        (widget.totalDurationInSeconds - timeDifference.inSeconds) /
-        widget.totalDurationInSeconds;
-    _opacity = switch (calculatedOpacity) {
-      < 0.0 => 0.0,
-      > 1.0 => 1.0,
-      _ => calculatedOpacity,
-    };
+    if (widget.totalDurationInSeconds <= 0) {
+      _opacity = 1.0;
+    } else {
+      final calculatedOpacity =
+          (widget.totalDurationInSeconds - timeDifference.inSeconds) /
+          widget.totalDurationInSeconds;
+      _opacity = switch (calculatedOpacity) {
+        < 0.0 => 0.0,
+        > 1.0 => 1.0,
+        _ => calculatedOpacity,
+      };
+    }
     _formattedDuration = _format(timeDifference);
   }
 
@@ -329,18 +348,34 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
     );
   }
 
-  void _getDurationSeconds() {
-    if (widget.partialRunData.endTime.isBefore(DateTime.now())) {
-      // This is intentionally not awaited
-      // as we don't need to wait for the reset to complete
-      unawaited(ref.read(homeNotifierProvider.notifier).reset());
+  void _syncRemainingTime({required bool fromInitState}) {
+    if (widget.isPaused) {
+      _timer?.cancel();
+      _timeInSeconds = widget.remainingSecondsWhenPaused ?? _timeInSeconds;
+      _calculateTimeDisplay();
+      return;
     }
-    // get remaining seconds
+
     final seconds = widget.partialRunData.endTime
         .difference(DateTime.now())
         .inSeconds;
 
-    // use partial run to calculate _timeInSeconds
+    if (seconds <= 0) {
+      _timer?.cancel();
+      _timeInSeconds = 0;
+      _calculateTimeDisplay();
+      if (fromInitState) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            unawaited(ref.read(homeNotifierProvider.notifier).reset());
+          }
+        });
+      } else {
+        unawaited(ref.read(homeNotifierProvider.notifier).reset());
+      }
+      return;
+    }
+
     _timeInSeconds = seconds;
     _calculateTimeDisplay();
     _startTimer();
