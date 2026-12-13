@@ -1,5 +1,5 @@
 import 'package:alchronos/app_database.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for the shared [AppDatabase] instance.
 final databaseProvider = Provider<AppDatabase>((ref) {

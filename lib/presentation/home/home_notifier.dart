@@ -10,7 +10,7 @@ import 'package:alchronos/home/views/views.dart';
 import 'package:alchronos/infrastructure/services/performance_service.dart';
 import 'package:alchronos/main.dart';
 import 'package:alchronos/presentation/home/home_state.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Notifier Provider responsible for state management on the Home screen.
 final homeNotifierProvider = NotifierProvider<HomeNotifier, HomeState>(() {

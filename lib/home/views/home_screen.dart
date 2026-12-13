@@ -5,8 +5,7 @@ import 'package:alchronos/home/views/home_start_view.dart';
 import 'package:alchronos/home/views/loading_view.dart';
 import 'package:alchronos/presentation/home/home_notifier.dart';
 import 'package:alchronos/presentation/home/home_state.dart';
-import 'package:animations/animations.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The main screen of the application that displays the timer states.
@@ -47,15 +46,8 @@ class HomeBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(homeNotifierProvider);
 
-    return PageTransitionSwitcher(
-      duration: const Duration(milliseconds: 1000),
-      transitionBuilder: (child, primaryAnimation, secondaryAnimation) {
-        return FadeThroughTransition(
-          animation: primaryAnimation,
-          secondaryAnimation: secondaryAnimation,
-          child: child,
-        );
-      },
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 300),
       child: switch (state) {
         (HomeStart _) => const HomeStartView(),
         (final HomeRunning runningState) => HomeRunningView(

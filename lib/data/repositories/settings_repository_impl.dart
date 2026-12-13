@@ -1,22 +1,21 @@
-import 'package:alchronos/data/sources/secure_storage_data_source.dart';
+import 'package:alchronos/app_database.dart';
+import 'package:alchronos/data/sources/database_provider.dart';
 import 'package:alchronos/domain/repositories/settings_repository.dart';
 import 'package:alchronos/home/views/views.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for the [SettingsRepositoryImpl].
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
-  return SettingsRepositoryImpl(
-    dataSource: ref.watch(secureStorageDataSourceProvider),
-  );
+  return SettingsRepositoryImpl(appDatabase: ref.watch(databaseProvider));
 });
 
-/// Implementation of [SettingsRepository] utilizing secure storage.
+/// Implementation of [SettingsRepository] utilizing the local Drift database.
 class SettingsRepositoryImpl implements SettingsRepository {
-  /// Creates a [SettingsRepositoryImpl] with the given [dataSource].
-  const new({required this.dataSource});
+  /// Creates a [SettingsRepositoryImpl] with the given [appDatabase].
+  const new({required this.appDatabase});
 
-  /// The data source used for secure storage operations.
-  final SecureStorageDataSource dataSource;
+  /// The Drift database instance used for persisting settings.
+  final AppDatabase appDatabase;
 
   /// Key used for storing the timer duration preference.
   String get timerDurationKey => 'timer_duration_key';
@@ -29,14 +28,14 @@ class SettingsRepositoryImpl implements SettingsRepository {
 
   @override
   Future<void> writeTimerDurationPreference(TimerDuration timerDuration) async {
-    await dataSource.writeValue(timerDurationKey, timerDuration.name);
+    await appDatabase.setSetting(timerDurationKey, timerDuration.name);
   }
 
   @override
   Future<TimerDuration> readTimerDurationPreference() async {
-    final name = await dataSource.readValue(timerDurationKey);
+    final name = await appDatabase.getSetting(timerDurationKey);
     if (name == null || name.isEmpty) {
-      await dataSource.writeValue(
+      await appDatabase.setSetting(
         timerDurationKey,
         TimerDuration.standard.name,
       );
@@ -47,36 +46,36 @@ class SettingsRepositoryImpl implements SettingsRepository {
 
   @override
   Future<void> writeCustomDuration(int minutes) async {
-    await dataSource.writeValue(customDurationKey, minutes.toString());
+    await appDatabase.setSetting(customDurationKey, minutes.toString());
   }
 
   @override
   Future<int> readCustomDuration() async {
-    final value = await dataSource.readValue(customDurationKey);
+    final value = await appDatabase.getSetting(customDurationKey);
     return int.tryParse(value ?? '60') ?? 60;
   }
 
   @override
   Future<bool?> readBool(String key) async {
-    final value = await dataSource.readValue(key);
+    final value = await appDatabase.getSetting(key);
     if (value == null) return null;
     return value == 'true';
   }
 
   @override
   Future<void> writeBool(String key, {required bool value}) async {
-    await dataSource.writeValue(key, value.toString());
+    await appDatabase.setSetting(key, value.toString());
   }
 
   @override
   Future<int?> readInt(String key) async {
-    final value = await dataSource.readValue(key);
+    final value = await appDatabase.getSetting(key);
     return int.tryParse(value ?? '');
   }
 
   @override
   Future<void> writeInt(String key, {required int value}) async {
-    await dataSource.writeValue(key, value.toString());
+    await appDatabase.setSetting(key, value.toString());
   }
 
   @override

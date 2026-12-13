@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:alchronos/main.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -23,6 +23,9 @@ class NotificationService {
 
   /// The notification ID used for scheduled reminder notifications.
   static const int reminderNotificationId = 1;
+
+  /// The notification ID used for scheduled timer completion notifications.
+  static const int timerCompleteNotificationId = 2;
 
   /// The underlying [FlutterLocalNotificationsPlugin] used for notifications.
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
@@ -125,6 +128,34 @@ class NotificationService {
   /// Cancels any scheduled timer reminder notification.
   Future<void> cancelReminderNotification() async {
     await flutterLocalNotificationsPlugin.cancel(id: reminderNotificationId);
+  }
+
+  /// Schedules a one-shot notification to fire when the timer completes.
+  Future<void> scheduleTimerCompleteNotification({
+    required Duration delay,
+    required String title,
+    required String message,
+  }) async {
+    if (delay <= Duration.zero) {
+      return;
+    }
+
+    await flutterLocalNotificationsPlugin.zonedSchedule(
+      id: timerCompleteNotificationId,
+      title: title,
+      body: message,
+      scheduledDate: tz.TZDateTime.now(tz.local).add(delay),
+      notificationDetails: getNotificationDetailsTimesUp(),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      payload: '1',
+    );
+  }
+
+  /// Cancels any scheduled timer completion notification.
+  Future<void> cancelTimerCompleteNotification() async {
+    await flutterLocalNotificationsPlugin.cancel(
+      id: timerCompleteNotificationId,
+    );
   }
 
   Future<void> _initializeFlutterLocalNotificationsPlugin(

@@ -3,7 +3,7 @@ import 'package:alchronos/infrastructure/services/performance_service.dart';
 import 'package:alchronos/l10n/app_localizations.dart';
 import 'package:alchronos/main.dart';
 import 'package:alchronos/presentation/home/home_notifier.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
 

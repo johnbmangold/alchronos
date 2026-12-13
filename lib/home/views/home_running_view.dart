@@ -1,13 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:alchronos/app_database.dart';
 import 'package:alchronos/l10n/app_localizations.dart';
 import 'package:alchronos/main.dart';
 import 'package:alchronos/presentation/home/home_notifier.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:wave/wave.dart';
 
 /// The view displayed when a timer is currently running.
 class HomeRunningView extends ConsumerStatefulWidget {
@@ -325,26 +325,13 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
     return initialFormat.substring(initialFormat.indexOf(':') + 1);
   }
 
-  WaveWidget _buildWaveWidget(
-    double width,
-    double height,
-    Color drinkColorStart,
-  ) {
-    final colors = [drinkColorStart];
-
-    const durations = [5000];
-
-    const heightPercentages = [0.75];
-
-    return WaveWidget(
-      config: CustomConfig(
-        colors: colors,
-        durations: durations,
-        heightPercentages: heightPercentages,
-      ),
-      backgroundColor: Theme.of(context).colorScheme.surface,
+  Widget _buildWaveWidget(double width, double height, Color drinkColorStart) {
+    return CustomPaint(
       size: Size(width, height),
-      waveAmplitude: 0,
+      painter: _WavePainter(
+        color: drinkColorStart,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+      ),
     );
   }
 
@@ -379,5 +366,45 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
     _timeInSeconds = seconds;
     _calculateTimeDisplay();
     _startTimer();
+  }
+}
+
+class _WavePainter extends CustomPainter {
+  const new({required this.color, required this.backgroundColor});
+
+  final Color color;
+  final Color backgroundColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bgPaint = Paint()..color = backgroundColor;
+    canvas.drawRect(Offset.zero & size, bgPaint);
+
+    final wavePaint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+
+    final baseHeight = size.height * 0.75;
+    final amplitude = size.height * 0.12;
+    final path = Path()..moveTo(0, baseHeight);
+
+    for (var x = 0.0; x <= size.width; x += 2) {
+      final y =
+          baseHeight + math.sin((x / size.width) * 2 * math.pi) * amplitude;
+      path.lineTo(x, y);
+    }
+
+    path
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+
+    canvas.drawPath(path, wavePaint);
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter oldDelegate) {
+    return oldDelegate.color != color ||
+        oldDelegate.backgroundColor != backgroundColor;
   }
 }

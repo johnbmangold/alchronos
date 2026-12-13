@@ -1,12 +1,11 @@
+import 'dart:developer' as developer;
+
 import 'package:alchronos/core/errors/app_exceptions.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-import 'package:logger/logger.dart';
 
 /// Global error handler for the application
 class ErrorHandler {
-  static final Logger _logger = Logger();
-
   /// Handle and log errors throughout the application
   static Future<void> handleError(
     dynamic error,
@@ -18,8 +17,10 @@ class ErrorHandler {
     final contextMessage = context != null ? 'Context: $context' : '';
 
     // Log error locally
-    _logger.e(
+    developer.log(
       'Error occurred: $errorMessage\n$contextMessage',
+      name: 'alchronos.error',
+      level: 1000,
       error: error,
       stackTrace: stackTrace,
     );

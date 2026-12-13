@@ -23,12 +23,12 @@ class FakeFlutterLocalNotificationsPlugin
         lastInitializationSettings =
             invocation.namedArguments[#settings] as InitializationSettings?;
       }
-      return Future<bool?>.value(true);
+      return Future<bool?>.syncValue(true);
     }
     if (invocation.memberName == #zonedSchedule) {
       zonedScheduleCalledCount++;
       lastZonedScheduleNamedArgs = invocation.namedArguments;
-      return Future<void>.value();
+      return Future<void>.syncValue(null);
     }
     if (invocation.memberName == #cancel) {
       cancelCalledCount++;
@@ -37,10 +37,10 @@ class FakeFlutterLocalNotificationsPlugin
       } else if (invocation.positionalArguments.isNotEmpty) {
         lastCancelledId = invocation.positionalArguments.first as int?;
       }
-      return Future<void>.value();
+      return Future<void>.syncValue(null);
     }
     if (invocation.memberName == #getNotificationAppLaunchDetails) {
-      return Future<NotificationAppLaunchDetails?>.value();
+      return Future<NotificationAppLaunchDetails?>.syncValue(null);
     }
     if (invocation.memberName == #resolvePlatformSpecificImplementation) {
       return null;
@@ -129,6 +129,43 @@ void main() {
       expect(
         fakePlugin.lastCancelledId,
         NotificationService.reminderNotificationId,
+      );
+    });
+  });
+
+  group('scheduleTimerCompleteNotification', () {
+    test('schedules one-shot completion notification', () async {
+      await service.scheduleTimerCompleteNotification(
+        delay: const Duration(minutes: 30),
+        title: 'Done',
+        message: 'Timer complete',
+      );
+
+      expect(fakePlugin.zonedScheduleCalledCount, 1);
+      final args = fakePlugin.lastZonedScheduleNamedArgs!;
+      expect(args[#id], NotificationService.timerCompleteNotificationId);
+      expect(args[#matchDateTimeComponents], isNull);
+    });
+
+    test('skips scheduling when delay is zero or negative', () async {
+      await service.scheduleTimerCompleteNotification(
+        delay: Duration.zero,
+        title: 'Done',
+        message: 'Timer complete',
+      );
+
+      expect(fakePlugin.zonedScheduleCalledCount, 0);
+    });
+  });
+
+  group('cancelTimerCompleteNotification', () {
+    test('cancels the completion notification by ID', () async {
+      await service.cancelTimerCompleteNotification();
+
+      expect(fakePlugin.cancelCalledCount, 1);
+      expect(
+        fakePlugin.lastCancelledId,
+        NotificationService.timerCompleteNotificationId,
       );
     });
   });

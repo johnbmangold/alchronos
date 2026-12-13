@@ -4,7 +4,6 @@ import 'package:alchronos/domain/repositories/partial_run_repository.dart';
 import 'package:alchronos/domain/repositories/settings_repository.dart';
 import 'package:alchronos/domain/use_cases/timer_use_cases.dart';
 import 'package:alchronos/infrastructure/services/audio_service.dart';
-import 'package:alchronos/infrastructure/services/background_task_service.dart';
 import 'package:alchronos/infrastructure/services/haptic_service.dart';
 import 'package:alchronos/infrastructure/services/notification_service.dart';
 import 'package:alchronos/infrastructure/services/performance_service.dart';
@@ -72,7 +71,10 @@ class FakeHistoryRepository implements HistoryRepository {
 class FakeNotificationService implements NotificationService {
   int scheduleReminderNotificationCalledCount = 0;
   int cancelReminderNotificationCalledCount = 0;
+  int scheduleTimerCompleteNotificationCalledCount = 0;
+  int cancelTimerCompleteNotificationCalledCount = 0;
   Duration? lastDelayOverride;
+  Duration? lastCompleteDelay;
 
   @override
   Future<void> scheduleReminderNotification(
@@ -92,37 +94,18 @@ class FakeNotificationService implements NotificationService {
   }
 
   @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class FakeBackgroundTaskService implements BackgroundTaskService {
-  int scheduleTimerTaskCalledCount = 0;
-  int scheduleTimerTaskWithDelayCalledCount = 0;
-  int cancelTimerTaskCalledCount = 0;
-  Duration? lastScheduledDelay;
-
-  @override
-  Future<void> scheduleTimerTask(
-    int durationMinutes,
-    String drinkTimerComplete,
-    String notificationMessage,
-  ) async {
-    scheduleTimerTaskCalledCount++;
+  Future<void> scheduleTimerCompleteNotification({
+    required Duration delay,
+    required String title,
+    required String message,
+  }) async {
+    scheduleTimerCompleteNotificationCalledCount++;
+    lastCompleteDelay = delay;
   }
 
   @override
-  Future<void> scheduleTimerTaskWithDelay(
-    Duration delay,
-    String title,
-    String message,
-  ) async {
-    scheduleTimerTaskWithDelayCalledCount++;
-    lastScheduledDelay = delay;
-  }
-
-  @override
-  Future<void> cancelTimerTask() async {
-    cancelTimerTaskCalledCount++;
+  Future<void> cancelTimerCompleteNotification() async {
+    cancelTimerCompleteNotificationCalledCount++;
   }
 
   @override
@@ -188,7 +171,6 @@ void main() {
   late FakePartialRunRepository fakePartialRunRepository;
   late FakeHistoryRepository fakeHistoryRepository;
   late FakeNotificationService fakeNotificationService;
-  late FakeBackgroundTaskService fakeBackgroundTaskService;
   late FakeHapticService fakeHapticService;
   late FakeAudioService fakeAudioService;
   late FakePerformanceService fakePerformanceService;
@@ -198,7 +180,6 @@ void main() {
     fakePartialRunRepository = FakePartialRunRepository();
     fakeHistoryRepository = FakeHistoryRepository();
     fakeNotificationService = FakeNotificationService();
-    fakeBackgroundTaskService = FakeBackgroundTaskService();
     fakeHapticService = FakeHapticService();
     fakeAudioService = FakeAudioService();
     fakePerformanceService = FakePerformanceService();
@@ -212,7 +193,6 @@ void main() {
         settingsRepository: fakeSettingsRepository,
         partialRunRepository: fakePartialRunRepository,
         notificationService: fakeNotificationService,
-        backgroundTaskService: fakeBackgroundTaskService,
         hapticService: fakeHapticService,
         audioService: fakeAudioService,
         performanceService: fakePerformanceService,
@@ -225,34 +205,44 @@ void main() {
       expect(() => useCase.execute(1441, 'Done', 'Message'), throwsException);
     });
 
-    test('should schedule background task and save partial run', () async {
-      // Arrange
-      const minutes = 30;
-      const completeMessage = 'Done';
-      const notificationMessage = 'Message';
-      const expectedSeconds = minutes * 60;
+    test(
+      'should schedule completion notification and save partial run',
+      () async {
+        // Arrange
+        const minutes = 30;
+        const completeMessage = 'Done';
+        const notificationMessage = 'Message';
+        const expectedSeconds = minutes * 60;
 
-      // Act
-      final result = await useCase.execute(
-        minutes,
-        completeMessage,
-        notificationMessage,
-      );
+        // Act
+        final result = await useCase.execute(
+          minutes,
+          completeMessage,
+          notificationMessage,
+        );
 
-      // Assert
-      expect(fakeBackgroundTaskService.scheduleTimerTaskCalledCount, 1);
-      expect(
-        fakeNotificationService.scheduleReminderNotificationCalledCount,
-        0,
-      );
-      expect(fakePartialRunRepository.clearRunsCalledCount, 1);
-      expect(fakeHapticService.timerStartCalledCount, 1);
-      expect(fakeAudioService.playTimerStartSoundCalledCount, 1);
-      expect(fakePerformanceService.trackTimerEventCalledCount, 1);
+        // Assert
+        expect(
+          fakeNotificationService.scheduleTimerCompleteNotificationCalledCount,
+          1,
+        );
+        expect(
+          fakeNotificationService.lastCompleteDelay,
+          const Duration(minutes: 30),
+        );
+        expect(
+          fakeNotificationService.scheduleReminderNotificationCalledCount,
+          0,
+        );
+        expect(fakePartialRunRepository.clearRunsCalledCount, 1);
+        expect(fakeHapticService.timerStartCalledCount, 1);
+        expect(fakeAudioService.playTimerStartSoundCalledCount, 1);
+        expect(fakePerformanceService.trackTimerEventCalledCount, 1);
 
-      expect(result.secondsRemaining, expectedSeconds);
-      expect(result.id, -1);
-    });
+        expect(result.secondsRemaining, expectedSeconds);
+        expect(result.id, -1);
+      },
+    );
 
     test(
       'should schedule reminder notification when enabled and valid',
@@ -281,7 +271,6 @@ void main() {
 
     setUp(() {
       useCase = PauseTimerUseCase(
-        backgroundTaskService: fakeBackgroundTaskService,
         notificationService: fakeNotificationService,
         performanceService: fakePerformanceService,
         hapticService: fakeHapticService,
@@ -289,13 +278,16 @@ void main() {
     });
 
     test(
-      'should cancel tasks/reminders, track pause, and trigger haptics',
+      'should cancel notifications, track pause, and trigger haptics',
       () async {
         // Act
         await useCase.execute(120);
 
         // Assert
-        expect(fakeBackgroundTaskService.cancelTimerTaskCalledCount, 1);
+        expect(
+          fakeNotificationService.cancelTimerCompleteNotificationCalledCount,
+          1,
+        );
         expect(
           fakeNotificationService.cancelReminderNotificationCalledCount,
           1,
@@ -313,7 +305,6 @@ void main() {
       useCase = ResumeTimerUseCase(
         settingsRepository: fakeSettingsRepository,
         partialRunRepository: fakePartialRunRepository,
-        backgroundTaskService: fakeBackgroundTaskService,
         notificationService: fakeNotificationService,
         performanceService: fakePerformanceService,
         hapticService: fakeHapticService,
@@ -321,7 +312,8 @@ void main() {
     });
 
     test(
-      'should reschedule task, persist run, track resume, and trigger haptics',
+      'should reschedule notifications, persist run, track resume, and trigger '
+      'haptics',
       () async {
         // Arrange
         fakeSettingsRepository
@@ -339,11 +331,11 @@ void main() {
         // Assert
         expect(fakePartialRunRepository.clearRunsCalledCount, 1);
         expect(
-          fakeBackgroundTaskService.scheduleTimerTaskWithDelayCalledCount,
+          fakeNotificationService.scheduleTimerCompleteNotificationCalledCount,
           1,
         );
         expect(
-          fakeBackgroundTaskService.lastScheduledDelay,
+          fakeNotificationService.lastCompleteDelay,
           const Duration(seconds: 900),
         );
         expect(
@@ -371,7 +363,6 @@ void main() {
         hapticService: fakeHapticService,
         audioService: fakeAudioService,
         performanceService: fakePerformanceService,
-        backgroundTaskService: fakeBackgroundTaskService,
         notificationService: fakeNotificationService,
       );
     });
@@ -389,7 +380,10 @@ void main() {
         // Assert
         expect(fakeHistoryRepository.saveCompletedSessionCalledCount, 0);
         expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
-        expect(fakeBackgroundTaskService.cancelTimerTaskCalledCount, 1);
+        expect(
+          fakeNotificationService.cancelTimerCompleteNotificationCalledCount,
+          1,
+        );
         expect(
           fakeNotificationService.cancelReminderNotificationCalledCount,
           1,
@@ -424,6 +418,10 @@ void main() {
         expect(fakeHistoryRepository.lastWasPaused, isTrue);
         expect(fakeHistoryRepository.lastPauseCount, 2);
         expect(fakePartialRunRepository.clearAllPartialRunsCalledCount, 1);
+        expect(
+          fakeNotificationService.cancelTimerCompleteNotificationCalledCount,
+          1,
+        );
         expect(
           fakeNotificationService.cancelReminderNotificationCalledCount,
           1,

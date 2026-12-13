@@ -6,11 +6,10 @@ import 'package:alchronos/domain/repositories/history_repository.dart';
 import 'package:alchronos/domain/repositories/partial_run_repository.dart';
 import 'package:alchronos/domain/repositories/settings_repository.dart';
 import 'package:alchronos/infrastructure/services/audio_service.dart';
-import 'package:alchronos/infrastructure/services/background_task_service.dart';
 import 'package:alchronos/infrastructure/services/haptic_service.dart';
 import 'package:alchronos/infrastructure/services/notification_service.dart';
 import 'package:alchronos/infrastructure/services/performance_service.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for [StartTimerUseCase].
 final startTimerUseCaseProvider = Provider<StartTimerUseCase>((ref) {
@@ -18,7 +17,6 @@ final startTimerUseCaseProvider = Provider<StartTimerUseCase>((ref) {
     settingsRepository: ref.watch(settingsRepositoryProvider),
     partialRunRepository: ref.watch(partialRunRepositoryProvider),
     notificationService: ref.watch(notificationServiceProvider),
-    backgroundTaskService: ref.watch(backgroundTaskServiceProvider),
     hapticService: ref.watch(hapticServiceProvider),
     audioService: ref.watch(audioServiceProvider),
     performanceService: ref.watch(performanceServiceProvider),
@@ -32,7 +30,6 @@ class StartTimerUseCase {
     required this.settingsRepository,
     required this.partialRunRepository,
     required this.notificationService,
-    required this.backgroundTaskService,
     required this.hapticService,
     required this.audioService,
     required this.performanceService,
@@ -46,9 +43,6 @@ class StartTimerUseCase {
 
   /// The service for scheduling local notifications.
   final NotificationService notificationService;
-
-  /// The service for scheduling the background timer task.
-  final BackgroundTaskService backgroundTaskService;
 
   /// The service for haptic feedback.
   final HapticService hapticService;
@@ -70,11 +64,11 @@ class StartTimerUseCase {
       throw Exception('Invalid timer duration');
     }
 
-    // set workmanager task
-    await backgroundTaskService.scheduleTimerTask(
-      minutes,
-      drinkTimerComplete,
-      notificationMessage,
+    // Schedule timer completion notification
+    await notificationService.scheduleTimerCompleteNotification(
+      delay: Duration(minutes: minutes),
+      title: drinkTimerComplete,
+      message: notificationMessage,
     );
 
     // Schedule reminder notification if enabled
@@ -116,7 +110,6 @@ class StartTimerUseCase {
 /// Provider for [PauseTimerUseCase].
 final pauseTimerUseCaseProvider = Provider<PauseTimerUseCase>((ref) {
   return PauseTimerUseCase(
-    backgroundTaskService: ref.watch(backgroundTaskServiceProvider),
     notificationService: ref.watch(notificationServiceProvider),
     performanceService: ref.watch(performanceServiceProvider),
     hapticService: ref.watch(hapticServiceProvider),
@@ -127,16 +120,12 @@ final pauseTimerUseCaseProvider = Provider<PauseTimerUseCase>((ref) {
 class PauseTimerUseCase {
   /// Creates a [PauseTimerUseCase].
   new({
-    required this.backgroundTaskService,
     required this.notificationService,
     required this.performanceService,
     required this.hapticService,
   });
 
-  /// The service to cancel pending background tasks.
-  final BackgroundTaskService backgroundTaskService;
-
-  /// The service to cancel pending reminder notifications.
+  /// The service to cancel pending timer notifications.
   final NotificationService notificationService;
 
   /// The service for tracking performance and analytics.
@@ -148,7 +137,7 @@ class PauseTimerUseCase {
   /// Executes the pause timer logic for the current timer with
   /// [totalDurationInSeconds].
   Future<void> execute(int totalDurationInSeconds) async {
-    await backgroundTaskService.cancelTimerTask();
+    await notificationService.cancelTimerCompleteNotification();
     await notificationService.cancelReminderNotification();
     performanceService.trackTimerEvent(
       'pause',
@@ -163,7 +152,6 @@ final resumeTimerUseCaseProvider = Provider<ResumeTimerUseCase>((ref) {
   return ResumeTimerUseCase(
     settingsRepository: ref.watch(settingsRepositoryProvider),
     partialRunRepository: ref.watch(partialRunRepositoryProvider),
-    backgroundTaskService: ref.watch(backgroundTaskServiceProvider),
     notificationService: ref.watch(notificationServiceProvider),
     performanceService: ref.watch(performanceServiceProvider),
     hapticService: ref.watch(hapticServiceProvider),
@@ -176,7 +164,6 @@ class ResumeTimerUseCase {
   new({
     required this.settingsRepository,
     required this.partialRunRepository,
-    required this.backgroundTaskService,
     required this.notificationService,
     required this.performanceService,
     required this.hapticService,
@@ -188,10 +175,7 @@ class ResumeTimerUseCase {
   /// The repository for storing the updated partial run.
   final PartialRunRepository partialRunRepository;
 
-  /// The service for rescheduling the background timer task.
-  final BackgroundTaskService backgroundTaskService;
-
-  /// The service for rescheduling reminder notifications.
+  /// The service for rescheduling timer notifications.
   final NotificationService notificationService;
 
   /// The service for tracking performance and analytics.
@@ -215,10 +199,10 @@ class ResumeTimerUseCase {
       totalDurationInSeconds,
     );
 
-    await backgroundTaskService.scheduleTimerTaskWithDelay(
-      Duration(seconds: remainingSeconds),
-      drinkTimerComplete,
-      notificationMessage,
+    await notificationService.scheduleTimerCompleteNotification(
+      delay: Duration(seconds: remainingSeconds),
+      title: drinkTimerComplete,
+      message: notificationMessage,
     );
 
     final isReminderEnabled = await settingsRepository.isReminderEnabled();
@@ -261,7 +245,6 @@ final stopTimerUseCaseProvider = Provider<StopTimerUseCase>((ref) {
     hapticService: ref.watch(hapticServiceProvider),
     audioService: ref.watch(audioServiceProvider),
     performanceService: ref.watch(performanceServiceProvider),
-    backgroundTaskService: ref.watch(backgroundTaskServiceProvider),
     notificationService: ref.watch(notificationServiceProvider),
   );
 });
@@ -275,7 +258,6 @@ class StopTimerUseCase {
     required this.hapticService,
     required this.audioService,
     required this.performanceService,
-    required this.backgroundTaskService,
     required this.notificationService,
   });
 
@@ -294,10 +276,7 @@ class StopTimerUseCase {
   /// The service for tracking performance and analytics.
   final PerformanceService performanceService;
 
-  /// The service to cancel any pending background tasks.
-  final BackgroundTaskService backgroundTaskService;
-
-  /// The service to cancel any pending reminder notifications.
+  /// The service to cancel any pending timer notifications.
   final NotificationService notificationService;
 
   /// Executes the stop timer logic. Takes the [currentRun], the
@@ -326,7 +305,7 @@ class StopTimerUseCase {
     }
 
     await partialRunRepository.clearAllPartialRuns();
-    await backgroundTaskService.cancelTimerTask();
+    await notificationService.cancelTimerCompleteNotification();
     await notificationService.cancelReminderNotification();
     await hapticService.timerStop();
     await audioService.playButtonClickSound();

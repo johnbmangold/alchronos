@@ -1,22 +1,20 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 
-import 'package:alchronos/infrastructure/services/logger_provider.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:logger/logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for the [PerformanceService].
 final performanceServiceProvider = Provider<PerformanceService>((ref) {
-  return PerformanceService(ref.watch(loggerProvider));
+  return PerformanceService();
 });
 
 /// Service responsible for tracking application performance and analytics.
 class PerformanceService {
-  /// Creates a [PerformanceService] using the provided [_logger].
-  new(this._logger);
+  /// Creates a [PerformanceService].
+  new();
 
-  final Logger _logger;
   final Map<String, DateTime> _startTimes = {};
   final Map<String, int> _eventCounts = {};
 
@@ -39,7 +37,11 @@ class PerformanceService {
   void trackEvent(String eventName, {Map<String, dynamic>? parameters}) {
     _eventCounts[eventName] = (_eventCounts[eventName] ?? 0) + 1;
 
-    _logger.i('Event tracked: $eventName', error: parameters);
+    developer.log(
+      'Event tracked: $eventName',
+      name: 'alchronos.performance',
+      error: parameters,
+    );
 
     // Report to Firebase Crashlytics in production
     if (!kDebugMode) {
@@ -97,7 +99,10 @@ class PerformanceService {
 
   /// Log performance metrics internally.
   void _logPerformance(String operation, Duration duration) {
-    _logger.i('Performance: $operation took ${duration.inMilliseconds}ms');
+    developer.log(
+      'Performance: $operation took ${duration.inMilliseconds}ms',
+      name: 'alchronos.performance',
+    );
 
     // Report to Firebase Crashlytics in production
     if (!kDebugMode) {

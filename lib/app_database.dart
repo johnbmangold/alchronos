@@ -39,14 +39,36 @@ class TimerSession extends Table {
   DateTimeColumn get createdAt => dateTime()();
 }
 
+/// The table definition for storing key-value application settings.
+class Settings extends Table {
+  /// The unique setting key.
+  TextColumn get key => text()();
+
+  /// The stored string value for the setting.
+  TextColumn get value => text()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {key};
+}
+
 /// The main Drift database class for the Alchronos application.
-@DriftDatabase(tables: [PartialRun, TimerSession])
+@DriftDatabase(tables: [PartialRun, TimerSession, Settings])
 class AppDatabase extends _$AppDatabase {
   /// Creates the [AppDatabase] instance by opening a local connection.
   new() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(settings);
+      }
+    },
+  );
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'app_database');
@@ -114,5 +136,29 @@ class AppDatabase extends _$AppDatabase {
   /// Deletes all entries in the timer session table.
   Future<void> clearAllTimerSessions() async {
     await delete(timerSession).go();
+  }
+
+  /// Retrieves a stored setting value by its [key], or null if not found.
+  Future<String?> getSetting(String key) async {
+    final query = select(settings)..where((t) => t.key.equals(key));
+    final row = await query.getSingleOrNull();
+    return row?.value;
+  }
+
+  /// Stores or updates a setting [value] for the given [key].
+  Future<void> setSetting(String key, String value) async {
+    await into(settings).insertOnConflictUpdate(
+      SettingsCompanion(key: Value(key), value: Value(value)),
+    );
+  }
+
+  /// Deletes the setting associated with [key].
+  Future<int> deleteSetting(String key) {
+    return (delete(settings)..where((t) => t.key.equals(key))).go();
+  }
+
+  /// Deletes all stored settings.
+  Future<int> clearAllSettings() {
+    return delete(settings).go();
   }
 }

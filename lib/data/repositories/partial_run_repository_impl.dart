@@ -2,7 +2,7 @@ import 'package:alchronos/app_database.dart';
 import 'package:alchronos/data/sources/database_provider.dart';
 import 'package:alchronos/domain/repositories/partial_run_repository.dart';
 import 'package:drift/drift.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for the [PartialRunRepositoryImpl].
 final partialRunRepositoryProvider = Provider<PartialRunRepository>((ref) {

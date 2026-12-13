@@ -1,5 +1,5 @@
-import 'package:haptic_feedback/haptic_feedback.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for the [HapticService].
 final hapticServiceProvider = Provider<HapticService>((ref) {
@@ -10,44 +10,44 @@ final hapticServiceProvider = Provider<HapticService>((ref) {
 class HapticService {
   /// Light haptic feedback for button taps.
   Future<void> lightImpact() async {
-    await Haptics.vibrate(HapticsType.light);
+    await HapticFeedback.lightImpact();
   }
 
   /// Medium haptic feedback for important actions.
   Future<void> mediumImpact() async {
-    await Haptics.vibrate(HapticsType.medium);
+    await HapticFeedback.mediumImpact();
   }
 
   /// Heavy haptic feedback for significant events.
   Future<void> heavyImpact() async {
-    await Haptics.vibrate(HapticsType.heavy);
+    await HapticFeedback.heavyImpact();
   }
 
   /// Selection haptic feedback for UI selections.
   Future<void> selectionClick() async {
-    await Haptics.vibrate(HapticsType.selection);
+    await HapticFeedback.selectionClick();
   }
 
   /// Vibrate for timer completion.
   Future<void> timerComplete() async {
-    await Haptics.vibrate(HapticsType.heavy);
+    await HapticFeedback.heavyImpact();
     // Add a slight delay and another impact for emphasis
     await Future<void>.delayed(const Duration(milliseconds: 100));
-    await Haptics.vibrate(HapticsType.heavy);
+    await HapticFeedback.heavyImpact();
   }
 
   /// Vibrate for timer pause/resume.
   Future<void> timerToggle() async {
-    await Haptics.vibrate(HapticsType.medium);
+    await HapticFeedback.mediumImpact();
   }
 
   /// Vibrate for timer start.
   Future<void> timerStart() async {
-    await Haptics.vibrate(HapticsType.light);
+    await HapticFeedback.lightImpact();
   }
 
   /// Vibrate for timer stop.
   Future<void> timerStop() async {
-    await Haptics.vibrate(HapticsType.heavy);
+    await HapticFeedback.heavyImpact();
   }
 }

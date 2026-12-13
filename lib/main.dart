@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:alchronos/firebase_options.dart';
@@ -10,16 +11,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:hooks_riverpod/hooks_riverpod.dart';
-import 'package:logger/logger.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:workmanager/workmanager.dart';
-
-/// Key used to pass the notification title through Workmanager.
-const workmanagerTitleKey = 'title';
-
-/// Key used to pass the notification message through Workmanager.
-const workmanagerMessageKey = 'message';
 
 /// The fallback title used when no title is provided for the notification.
 const fallbackTitle = 'Drink Timer Complete';
@@ -34,24 +27,7 @@ Future<void> main() async {
 
   await initFirebase();
 
-  // Initialize background tasks on supported mobile platforms
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
-    await Workmanager().initialize(callbackDispatcher);
-  }
-
   runApp(const ProviderScope(child: AlchronosApp()));
-}
-
-/// The callback dispatcher used by Workmanager to handle background tasks.
-@pragma('vm:entry-point')
-void callbackDispatcher() {
-  Workmanager().executeTask((task, inputData) async {
-    await showNotificationInBackground(
-      inputData?[workmanagerTitleKey]?.toString() ?? fallbackTitle,
-      inputData?[workmanagerMessageKey]?.toString() ?? fallbackMessage,
-    );
-    return true;
-  });
 }
 
 /// Initializes Firebase services and Crashlytics error reporting.
@@ -177,39 +153,20 @@ class _AlchronosAppState extends ConsumerState<AlchronosApp> {
   }
 }
 
-/// Triggers a local notification when the app is in the background.
-Future<void> showNotificationInBackground(String title, String message) async {
-  final logger = Logger(printer: PrettyPrinter())
-    ..i('[BackgroundFetch] Headless event received');
-  final flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
-  final notificationService = NotificationService(
-    flutterLocalNotificationsPlugin: flutterLocalNotificationsPlugin,
-  );
-  logger.i('[BackgroundFetch] Initializing notifications');
-  await notificationService.initialize(headless: true);
-  logger.i('[BackgroundFetch] Showing notification');
-  await flutterLocalNotificationsPlugin.show(
-    id: notificationService.getNotificationId(),
-    title: title,
-    body: message,
-    notificationDetails: notificationService.getNotificationDetailsTimesUp(),
-    payload: 1.toString(),
-  );
-}
-
 /// Callback triggered when a notification is tapped while the app
 /// is in the background.
 @pragma('vm:entry-point')
 void notificationTapBackground(NotificationResponse notificationResponse) {
-  final logger = Logger(printer: PrettyPrinter())
-    ..i(
-      'notification(${notificationResponse.id}) action tapped: '
-      '${notificationResponse.actionId} with'
-      ' payload: ${notificationResponse.payload}',
-    );
+  developer.log(
+    'notification(${notificationResponse.id}) action tapped: '
+    '${notificationResponse.actionId} with '
+    'payload: ${notificationResponse.payload}',
+    name: 'alchronos.notifications',
+  );
   if (notificationResponse.input?.isNotEmpty ?? false) {
-    logger.i(
+    developer.log(
       'notification action tapped with input: ${notificationResponse.input}',
+      name: 'alchronos.notifications',
     );
   }
 }

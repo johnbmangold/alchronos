@@ -1,4 +1,4 @@
-import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for the [AudioService].
 final audioServiceProvider = Provider<AudioService>((ref) {

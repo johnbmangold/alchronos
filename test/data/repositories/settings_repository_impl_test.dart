@@ -1,39 +1,31 @@
+import 'package:alchronos/app_database.dart';
 import 'package:alchronos/data/repositories/settings_repository_impl.dart';
-import 'package:alchronos/data/sources/secure_storage_data_source.dart';
 import 'package:alchronos/home/views/views.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class FakeSecureStorageDataSource implements SecureStorageDataSource {
+class FakeAppDatabase implements AppDatabase {
   final Map<String, String> _storage = {};
 
   @override
-  Future<String?> readValue(String key) async {
+  Future<String?> getSetting(String key) async {
     return _storage[key];
   }
 
   @override
-  Future<void> writeValue(String key, String value) async {
+  Future<void> setSetting(String key, String value) async {
     _storage[key] = value;
   }
 
   @override
-  Future<void> delete(String key) async {
-    _storage.remove(key);
+  Future<int> deleteSetting(String key) async {
+    return _storage.remove(key) != null ? 1 : 0;
   }
 
   @override
-  Future<void> deleteAll() async {
+  Future<int> clearAllSettings() async {
+    final count = _storage.length;
     _storage.clear();
-  }
-
-  @override
-  Future<bool> containsKey(String key) async {
-    return _storage.containsKey(key);
-  }
-
-  @override
-  Future<Map<String, String>> readAll() async {
-    return Map.from(_storage);
+    return count;
   }
 
   @override
@@ -42,11 +34,11 @@ class FakeSecureStorageDataSource implements SecureStorageDataSource {
 
 void main() {
   late SettingsRepositoryImpl repository;
-  late FakeSecureStorageDataSource fakeDataSource;
+  late FakeAppDatabase fakeDatabase;
 
   setUp(() {
-    fakeDataSource = FakeSecureStorageDataSource();
-    repository = SettingsRepositoryImpl(dataSource: fakeDataSource);
+    fakeDatabase = FakeAppDatabase();
+    repository = SettingsRepositoryImpl(appDatabase: fakeDatabase);
   });
 
   group('TimerDuration Preference', () {
@@ -59,7 +51,7 @@ void main() {
         // Assert
         expect(result, TimerDuration.standard);
         // Verify standard is written if missing
-        final storedValue = await fakeDataSource.readValue(
+        final storedValue = await fakeDatabase.getSetting(
           repository.timerDurationKey,
         );
         expect(storedValue, TimerDuration.standard.name);
