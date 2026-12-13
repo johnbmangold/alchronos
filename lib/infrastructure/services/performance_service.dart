@@ -1,8 +1,5 @@
-import 'dart:async';
 import 'dart:developer' as developer;
 
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Provider for the [PerformanceService].
@@ -42,11 +39,6 @@ class PerformanceService {
       name: 'alchronos.performance',
       error: parameters,
     );
-
-    // Report to Firebase Crashlytics in production as a breadcrumb log
-    if (!kDebugMode) {
-      unawaited(FirebaseCrashlytics.instance.log('Event: $eventName'));
-    }
   }
 
   /// Tracks timer-related events.
@@ -95,15 +87,6 @@ class PerformanceService {
       'Performance: $operation took ${duration.inMilliseconds}ms',
       name: 'alchronos.performance',
     );
-
-    // Report to Firebase Crashlytics in production
-    if (!kDebugMode) {
-      unawaited(
-        FirebaseCrashlytics.instance.log(
-          'Performance: $operation - ${duration.inMilliseconds}ms',
-        ),
-      );
-    }
   }
 
   /// Tracks the application's memory usage.

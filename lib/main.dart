@@ -1,15 +1,9 @@
-import 'dart:async';
 import 'dart:developer' as developer;
-import 'dart:io';
 
-import 'package:alchronos/firebase_options.dart';
 import 'package:alchronos/home/views/home_screen.dart';
 import 'package:alchronos/infrastructure/services/notification_service.dart';
 import 'package:alchronos/l10n/app_localizations.dart';
 import 'package:dynamic_color/dynamic_color.dart';
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -22,28 +16,10 @@ const fallbackMessage =
     "You can order another drink when you're feeling up to it.";
 
 /// The main entry point for the Flutter application.
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await initFirebase();
-
   runApp(const ProviderScope(child: AlchronosApp()));
-}
-
-/// Initializes Firebase services and Crashlytics error reporting.
-Future<void> initFirebase() async {
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-
-  if (!kIsWeb && (Platform.isAndroid || Platform.isIOS || Platform.isMacOS)) {
-    FlutterError.onError = (errorDetails) async {
-      await FirebaseCrashlytics.instance.recordFlutterFatalError(errorDetails);
-    };
-
-    PlatformDispatcher.instance.onError = (error, stack) {
-      unawaited(FirebaseCrashlytics.instance.recordError(error, stack));
-      return true;
-    };
-  }
 }
 
 /// The root widget of the Alchronos application.

@@ -1,18 +1,15 @@
 import 'dart:developer' as developer;
 
 import 'package:alchronos/core/errors/app_exceptions.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
-import 'package:flutter/foundation.dart';
 
 /// Global error handler for the application
 class ErrorHandler {
   /// Handle and log errors throughout the application
-  static Future<void> handleError(
+  static void handleError(
     dynamic error,
     StackTrace? stackTrace, {
     String? context,
-    bool reportToCrashlytics = true,
-  }) async {
+  }) {
     final errorMessage = _getErrorMessage(error);
     final contextMessage = context != null ? 'Context: $context' : '';
 
@@ -24,23 +21,6 @@ class ErrorHandler {
       error: error,
       stackTrace: stackTrace,
     );
-
-    // Report to Firebase Crashlytics in production
-    if (reportToCrashlytics && !kDebugMode) {
-      if (error is AppException) {
-        await FirebaseCrashlytics.instance.recordError(
-          error,
-          stackTrace,
-          reason: 'AppException: ${error.message}',
-        );
-      } else {
-        await FirebaseCrashlytics.instance.recordError(
-          error,
-          stackTrace,
-          reason: 'Unexpected error: $errorMessage',
-        );
-      }
-    }
   }
 
   /// Get a user-friendly error message

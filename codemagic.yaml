@@ -6,7 +6,6 @@ workflows:
     environment:
       groups:
         - google_play
-        - firebase_test_lab
       android_signing:
         - AlchronosRelease
       vars:
@@ -14,7 +13,6 @@ workflows:
         GOOGLE_PLAY_TRACK: "internal"
         EW_APK_PATH: "build/app/outputs/apk/debug/app-debug.apk"
         EW_TEST_APK_PATH: "build/app/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
-        FIREBASE_PROJECT: "alchronos"
       flutter: stable
       java: 21
     triggering:

@@ -12,8 +12,6 @@ dependencies:
   drift: ^2.29.0
   drift_flutter: ^0.3.0
   dynamic_color: ^2.1.0
-  firebase_core: ^5.2.0
-  firebase_crashlytics: ^6.1.0
   flutter:
     sdk: flutter
   flutter_local_notifications: ^23.0.4

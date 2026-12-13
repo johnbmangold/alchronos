@@ -63,7 +63,7 @@ class HomeNotifier extends Notifier<HomeState> {
         pauseCount: partialRun.pauseCount,
       );
     } on Exception catch (error) {
-      await ErrorHandler.handleError(
+      ErrorHandler.handleError(
         error,
         StackTrace.current,
         context: 'HomeNotifier.init',
@@ -101,7 +101,7 @@ class HomeNotifier extends Notifier<HomeState> {
 
       state = HomeStart();
     } on Exception catch (error) {
-      await ErrorHandler.handleError(
+      ErrorHandler.handleError(
         error,
         StackTrace.current,
         context: 'HomeNotifier.reset',
@@ -135,7 +135,7 @@ class HomeNotifier extends Notifier<HomeState> {
           pauseCount: nextPauseCount,
         );
       } on Exception catch (error) {
-        await ErrorHandler.handleError(
+        ErrorHandler.handleError(
           error,
           StackTrace.current,
           context: 'HomeNotifier.pauseTimer',
@@ -179,7 +179,7 @@ class HomeNotifier extends Notifier<HomeState> {
           clearPauseState: true,
         );
       } on Exception catch (error) {
-        await ErrorHandler.handleError(
+        ErrorHandler.handleError(
           error,
           StackTrace.current,
           context: 'HomeNotifier.resumeTimer',
@@ -222,7 +222,7 @@ class HomeNotifier extends Notifier<HomeState> {
         completionMessage: notificationMessage,
       );
     } on Exception catch (error) {
-      await ErrorHandler.handleError(
+      ErrorHandler.handleError(
         error,
         StackTrace.current,
         context: 'HomeNotifier.start',
@@ -240,7 +240,7 @@ class HomeNotifier extends Notifier<HomeState> {
       // Update duration state provider here
       unawaited(ref.read(currentTimerDurationProvider.notifier).refresh());
     } on Exception catch (error) {
-      await ErrorHandler.handleError(
+      ErrorHandler.handleError(
         error,
         StackTrace.current,
         context: 'HomeNotifier.writePreferredDuration',
@@ -261,7 +261,7 @@ class HomeNotifier extends Notifier<HomeState> {
       // Update duration state provider here
       unawaited(ref.read(currentTimerDurationProvider.notifier).refresh());
     } on Exception catch (error) {
-      await ErrorHandler.handleError(
+      ErrorHandler.handleError(
         error,
         StackTrace.current,
         context: 'HomeNotifier.writeCustomDuration',
