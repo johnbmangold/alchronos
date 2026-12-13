@@ -63,12 +63,30 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.isPaused || MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+    } else if (_controller.duration != null && !_controller.isAnimating) {
+      unawaited(_startAnimationController());
+    }
+  }
+
+  @override
   void didUpdateWidget(covariant HomeRunningView oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     if (widget.isPaused != oldWidget.isPaused ||
         widget.partialRunData.endTime != oldWidget.partialRunData.endTime) {
       _syncRemainingTime(fromInitState: false);
+    }
+
+    if (widget.isPaused != oldWidget.isPaused) {
+      if (widget.isPaused) {
+        _controller.stop();
+      } else if (_controller.duration != null) {
+        unawaited(_startAnimationController());
+      }
     }
   }
 
@@ -328,7 +346,7 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
 
   Future<void> _startAnimationController() async {
     if (!mounted) return;
-    if (MediaQuery.disableAnimationsOf(context)) {
+    if (widget.isPaused || MediaQuery.disableAnimationsOf(context)) {
       _controller.stop();
       return;
     }
@@ -432,6 +450,12 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
           }
         });
       } else {
+        if (mounted) {
+          final l10n = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.timerCompleteSnackbar)));
+        }
         unawaited(
           ref
               .read(homeNotifierProvider.notifier)

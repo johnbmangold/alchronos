@@ -26,13 +26,23 @@ class FakeSettingsRepository implements SettingsRepository {
 class FakePartialRunRepository implements PartialRunRepository {
   int clearRunsCalledCount = 0;
   int clearAllPartialRunsCalledCount = 0;
+  bool? lastIsPaused;
+  int? lastRemainingSecondsWhenPaused;
+  int? lastPauseCount;
 
   @override
   Future<int> clearRunsAndPutPartialRun(
     DateTime endTime,
-    int durationInSeconds,
-  ) async {
+    int durationInSeconds, {
+    bool isPaused = false,
+    DateTime? pausedAt,
+    int? remainingSecondsWhenPaused,
+    int pauseCount = 0,
+  }) async {
     clearRunsCalledCount++;
+    lastIsPaused = isPaused;
+    lastRemainingSecondsWhenPaused = remainingSecondsWhenPaused;
+    lastPauseCount = pauseCount;
     return 1;
   }
 
@@ -277,31 +287,46 @@ void main() {
 
     setUp(() {
       useCase = PauseTimerUseCase(
+        partialRunRepository: fakePartialRunRepository,
         notificationService: fakeNotificationService,
         performanceService: fakePerformanceService,
         hapticService: fakeHapticService,
       );
     });
 
-    test(
-      'should cancel notifications, track pause, and trigger haptics',
-      () async {
-        // Act
-        await useCase.execute(120);
+    test('should persist pause, cancel notifications, track pause, and trigger '
+        'haptics', () async {
+      final currentRun = PartialRunData(
+        id: 1,
+        secondsRemaining: 120,
+        endTime: DateTime.now().add(const Duration(seconds: 90)),
+        isPaused: false,
+        pauseCount: 0,
+      );
 
-        // Assert
-        expect(
-          fakeNotificationService.cancelTimerCompleteNotificationCalledCount,
-          1,
-        );
-        expect(
-          fakeNotificationService.cancelReminderNotificationCalledCount,
-          1,
-        );
-        expect(fakePerformanceService.trackTimerEventCalledCount, 1);
-        expect(fakeHapticService.timerToggleCalledCount, 1);
-      },
-    );
+      // Act
+      final updated = await useCase.execute(
+        currentRun: currentRun,
+        totalDurationInSeconds: 120,
+        remainingSeconds: 90,
+        pauseCount: 1,
+      );
+
+      // Assert
+      expect(fakePartialRunRepository.clearRunsCalledCount, 1);
+      expect(fakePartialRunRepository.lastIsPaused, isTrue);
+      expect(fakePartialRunRepository.lastRemainingSecondsWhenPaused, 90);
+      expect(fakePartialRunRepository.lastPauseCount, 1);
+      expect(updated.isPaused, isTrue);
+      expect(updated.remainingSecondsWhenPaused, 90);
+      expect(
+        fakeNotificationService.cancelTimerCompleteNotificationCalledCount,
+        1,
+      );
+      expect(fakeNotificationService.cancelReminderNotificationCalledCount, 1);
+      expect(fakePerformanceService.trackTimerEventCalledCount, 1);
+      expect(fakeHapticService.timerToggleCalledCount, 1);
+    });
   });
 
   group('ResumeTimerUseCase', () {
@@ -409,6 +434,8 @@ void main() {
           id: 1,
           secondsRemaining: 1800,
           endTime: endTime,
+          isPaused: false,
+          pauseCount: 2,
         );
 
         // Act

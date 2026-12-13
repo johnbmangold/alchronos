@@ -328,7 +328,6 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
   TimerDuration? _currentDuration = TimerDuration.standard;
   final TextEditingController _customMinutesController =
       TextEditingController();
-  int _customMinutes = 60;
   String? _validationError;
 
   @override
@@ -336,8 +335,7 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
     super.initState();
     _currentDuration = widget.initialDuration;
     if (_currentDuration?.isCustom ?? false) {
-      _customMinutes = widget.currentMinutes;
-      _customMinutesController.text = _customMinutes.toString();
+      _customMinutesController.text = widget.currentMinutes.toString();
     }
   }
 
@@ -437,12 +435,6 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
                         if (_validationError != null) {
                           setState(() {
                             _validationError = null;
-                          });
-                        }
-                        final minutes = int.tryParse(value);
-                        if (minutes != null && minutes > 0) {
-                          setState(() {
-                            _customMinutes = minutes;
                           });
                         }
                       },

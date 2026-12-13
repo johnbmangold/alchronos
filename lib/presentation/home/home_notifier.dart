@@ -57,6 +57,10 @@ class HomeNotifier extends Notifier<HomeState> {
       state = HomeRunning(
         partialRunData: partialRun,
         totalDurationInSeconds: totalDurationInSeconds,
+        isPaused: partialRun.isPaused,
+        pausedAt: partialRun.pausedAt,
+        remainingSecondsWhenPaused: partialRun.remainingSecondsWhenPaused,
+        pauseCount: partialRun.pauseCount,
       );
     } on Exception catch (error) {
       await ErrorHandler.handleError(
@@ -110,18 +114,34 @@ class HomeNotifier extends Notifier<HomeState> {
   Future<void> pauseTimer() async {
     final currentState = state;
     if (currentState is HomeRunning && !currentState.isPaused) {
-      final remaining = currentState.partialRunData.endTime
-          .difference(DateTime.now())
-          .inSeconds
-          .clamp(0, currentState.totalDurationInSeconds);
-      final pauseTimerUseCase = ref.read(pauseTimerUseCaseProvider);
-      await pauseTimerUseCase.execute(currentState.totalDurationInSeconds);
-      state = currentState.copyWith(
-        isPaused: true,
-        pausedAt: DateTime.now(),
-        remainingSecondsWhenPaused: remaining,
-        pauseCount: currentState.pauseCount + 1,
-      );
+      try {
+        final remaining = currentState.partialRunData.endTime
+            .difference(DateTime.now())
+            .inSeconds
+            .clamp(0, currentState.totalDurationInSeconds);
+        final nextPauseCount = currentState.pauseCount + 1;
+        final pauseTimerUseCase = ref.read(pauseTimerUseCaseProvider);
+        final updatedRun = await pauseTimerUseCase.execute(
+          currentRun: currentState.partialRunData,
+          totalDurationInSeconds: currentState.totalDurationInSeconds,
+          remainingSeconds: remaining,
+          pauseCount: nextPauseCount,
+        );
+        state = currentState.copyWith(
+          partialRunData: updatedRun,
+          isPaused: true,
+          pausedAt: updatedRun.pausedAt,
+          remainingSecondsWhenPaused: remaining,
+          pauseCount: nextPauseCount,
+        );
+      } on Exception catch (error) {
+        await ErrorHandler.handleError(
+          error,
+          StackTrace.current,
+          context: 'HomeNotifier.pauseTimer',
+        );
+        state = HomeError(ErrorHandler.getUserFriendlyMessage(error));
+      }
     }
   }
 
@@ -129,33 +149,43 @@ class HomeNotifier extends Notifier<HomeState> {
   Future<void> resumeTimer() async {
     final currentState = state;
     if (currentState is HomeRunning && currentState.isPaused) {
-      final remaining =
-          currentState.remainingSecondsWhenPaused ??
-          currentState.partialRunData.endTime
-              .difference(DateTime.now())
-              .inSeconds;
+      try {
+        final remaining =
+            currentState.remainingSecondsWhenPaused ??
+            currentState.partialRunData.endTime
+                .difference(DateTime.now())
+                .inSeconds;
 
-      if (remaining <= 0) {
-        await reset();
-        return;
+        if (remaining <= 0) {
+          await reset();
+          return;
+        }
+
+        final resumeTimerUseCase = ref.read(resumeTimerUseCaseProvider);
+        final updatedRun = await resumeTimerUseCase.execute(
+          remainingSeconds: remaining,
+          totalDurationInSeconds: currentState.totalDurationInSeconds,
+          drinkTimerComplete: currentState.completionTitle.isNotEmpty
+              ? currentState.completionTitle
+              : fallbackTitle,
+          notificationMessage: currentState.completionMessage.isNotEmpty
+              ? currentState.completionMessage
+              : fallbackMessage,
+          pauseCount: currentState.pauseCount,
+        );
+        state = currentState.copyWith(
+          partialRunData: updatedRun,
+          isPaused: false,
+          clearPauseState: true,
+        );
+      } on Exception catch (error) {
+        await ErrorHandler.handleError(
+          error,
+          StackTrace.current,
+          context: 'HomeNotifier.resumeTimer',
+        );
+        state = HomeError(ErrorHandler.getUserFriendlyMessage(error));
       }
-
-      final resumeTimerUseCase = ref.read(resumeTimerUseCaseProvider);
-      final updatedRun = await resumeTimerUseCase.execute(
-        remainingSeconds: remaining,
-        totalDurationInSeconds: currentState.totalDurationInSeconds,
-        drinkTimerComplete: currentState.completionTitle.isNotEmpty
-            ? currentState.completionTitle
-            : fallbackTitle,
-        notificationMessage: currentState.completionMessage.isNotEmpty
-            ? currentState.completionMessage
-            : fallbackMessage,
-      );
-      state = currentState.copyWith(
-        partialRunData: updatedRun,
-        isPaused: false,
-        clearPauseState: true,
-      );
     }
   }
 

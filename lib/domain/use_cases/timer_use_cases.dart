@@ -97,6 +97,8 @@ class StartTimerUseCase {
       id: -1,
       secondsRemaining: durationInSeconds,
       endTime: endTime,
+      isPaused: false,
+      pauseCount: 0,
     );
 
     await hapticService.timerStart();
@@ -110,6 +112,7 @@ class StartTimerUseCase {
 /// Provider for [PauseTimerUseCase].
 final pauseTimerUseCaseProvider = Provider<PauseTimerUseCase>((ref) {
   return PauseTimerUseCase(
+    partialRunRepository: ref.watch(partialRunRepositoryProvider),
     notificationService: ref.watch(notificationServiceProvider),
     performanceService: ref.watch(performanceServiceProvider),
     hapticService: ref.watch(hapticServiceProvider),
@@ -120,10 +123,14 @@ final pauseTimerUseCaseProvider = Provider<PauseTimerUseCase>((ref) {
 class PauseTimerUseCase {
   /// Creates a [PauseTimerUseCase].
   new({
+    required this.partialRunRepository,
     required this.notificationService,
     required this.performanceService,
     required this.hapticService,
   });
+
+  /// The repository for persisting the paused partial run.
+  final PartialRunRepository partialRunRepository;
 
   /// The service to cancel pending timer notifications.
   final NotificationService notificationService;
@@ -134,9 +141,25 @@ class PauseTimerUseCase {
   /// The service for haptic feedback.
   final HapticService hapticService;
 
-  /// Executes the pause timer logic for the current timer with
-  /// [totalDurationInSeconds].
-  Future<void> execute(int totalDurationInSeconds) async {
+  /// Executes the pause timer logic, persisting the paused state and
+  /// returning the updated [PartialRunData].
+  Future<PartialRunData> execute({
+    required PartialRunData currentRun,
+    required int totalDurationInSeconds,
+    required int remainingSeconds,
+    required int pauseCount,
+  }) async {
+    final pausedAt = DateTime.now();
+
+    await partialRunRepository.clearRunsAndPutPartialRun(
+      currentRun.endTime,
+      totalDurationInSeconds,
+      isPaused: true,
+      pausedAt: pausedAt,
+      remainingSecondsWhenPaused: remainingSeconds,
+      pauseCount: pauseCount,
+    );
+
     await notificationService.cancelTimerCompleteNotification();
     await notificationService.cancelReminderNotification();
     performanceService.trackTimerEvent(
@@ -144,6 +167,16 @@ class PauseTimerUseCase {
       duration: totalDurationInSeconds ~/ 60,
     );
     await hapticService.timerToggle();
+
+    return PartialRunData(
+      id: currentRun.id,
+      secondsRemaining: totalDurationInSeconds,
+      endTime: currentRun.endTime,
+      isPaused: true,
+      pausedAt: pausedAt,
+      remainingSecondsWhenPaused: remainingSeconds,
+      pauseCount: pauseCount,
+    );
   }
 }
 
@@ -191,12 +224,14 @@ class ResumeTimerUseCase {
     required int totalDurationInSeconds,
     required String drinkTimerComplete,
     required String notificationMessage,
+    int pauseCount = 0,
   }) async {
     final endTime = DateTime.now().add(Duration(seconds: remainingSeconds));
 
     await partialRunRepository.clearRunsAndPutPartialRun(
       endTime,
       totalDurationInSeconds,
+      pauseCount: pauseCount,
     );
 
     await notificationService.scheduleTimerCompleteNotification(
@@ -233,6 +268,8 @@ class ResumeTimerUseCase {
       id: -1,
       secondsRemaining: totalDurationInSeconds,
       endTime: endTime,
+      isPaused: false,
+      pauseCount: pauseCount,
     );
   }
 }

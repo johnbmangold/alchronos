@@ -15,7 +15,7 @@ class FakeAppDatabase implements AppDatabase {
     if (shouldThrow) throw Exception('Database error');
 
     for (final run in runs) {
-      if (run.endTime.isAfter(time)) {
+      if (run.isPaused || run.endTime.isAfter(time)) {
         return run; // Limit 1 in real DB
       }
     }
@@ -31,6 +31,12 @@ class FakeAppDatabase implements AppDatabase {
       id: runs.length + 1,
       secondsRemaining: companion.secondsRemaining.value,
       endTime: companion.endTime.value,
+      isPaused: companion.isPaused.present && companion.isPaused.value,
+      pausedAt: companion.pausedAt.present ? companion.pausedAt.value : null,
+      remainingSecondsWhenPaused: companion.remainingSecondsWhenPaused.present
+          ? companion.remainingSecondsWhenPaused.value
+          : null,
+      pauseCount: companion.pauseCount.present ? companion.pauseCount.value : 0,
     );
     runs.add(newRun);
     return newRun.id;
@@ -70,6 +76,8 @@ void main() {
           id: 1,
           secondsRemaining: 60,
           endTime: DateTime.now().subtract(const Duration(minutes: 5)),
+          isPaused: false,
+          pauseCount: 0,
         ),
       ];
 
@@ -77,9 +85,33 @@ void main() {
       expect(result, isNull);
     });
 
+    test('returns paused run even if endTime is in the past', () async {
+      fakeDatabase.runs = [
+        PartialRunData(
+          id: 1,
+          secondsRemaining: 3600,
+          endTime: DateTime.now().subtract(const Duration(minutes: 5)),
+          isPaused: true,
+          remainingSecondsWhenPaused: 1200,
+          pauseCount: 1,
+        ),
+      ];
+
+      final result = await repository.getPartialRunAfterTime(DateTime.now());
+      expect(result, isNotNull);
+      expect(result?.isPaused, isTrue);
+      expect(result?.remainingSecondsWhenPaused, 1200);
+    });
+
     test('returns the run if it exists after time', () async {
       final endTime = DateTime.now().add(const Duration(minutes: 5));
-      final run = PartialRunData(id: 1, secondsRemaining: 60, endTime: endTime);
+      final run = PartialRunData(
+        id: 1,
+        secondsRemaining: 60,
+        endTime: endTime,
+        isPaused: false,
+        pauseCount: 0,
+      );
       fakeDatabase.runs = [run];
 
       final result = await repository.getPartialRunAfterTime(DateTime.now());
@@ -91,7 +123,13 @@ void main() {
   group('clearRunsAndPutPartialRun', () {
     test('clears existing runs and inserts the new one', () async {
       fakeDatabase.runs = [
-        PartialRunData(id: 1, secondsRemaining: 60, endTime: DateTime.now()),
+        PartialRunData(
+          id: 1,
+          secondsRemaining: 60,
+          endTime: DateTime.now(),
+          isPaused: false,
+          pauseCount: 0,
+        ),
       ];
 
       final newEndTime = DateTime.now().add(const Duration(minutes: 10));
@@ -107,8 +145,20 @@ void main() {
   group('count', () {
     test('returns the correct number of partial runs', () async {
       fakeDatabase.runs = [
-        PartialRunData(id: 1, secondsRemaining: 60, endTime: DateTime.now()),
-        PartialRunData(id: 2, secondsRemaining: 60, endTime: DateTime.now()),
+        PartialRunData(
+          id: 1,
+          secondsRemaining: 60,
+          endTime: DateTime.now(),
+          isPaused: false,
+          pauseCount: 0,
+        ),
+        PartialRunData(
+          id: 2,
+          secondsRemaining: 60,
+          endTime: DateTime.now(),
+          isPaused: false,
+          pauseCount: 0,
+        ),
       ];
 
       final count = await repository.count();
@@ -119,7 +169,13 @@ void main() {
   group('clearAllPartialRuns', () {
     test('clears all partial runs', () async {
       fakeDatabase.runs = [
-        PartialRunData(id: 1, secondsRemaining: 60, endTime: DateTime.now()),
+        PartialRunData(
+          id: 1,
+          secondsRemaining: 60,
+          endTime: DateTime.now(),
+          isPaused: false,
+          pauseCount: 0,
+        ),
       ];
 
       await repository.clearAllPartialRuns();

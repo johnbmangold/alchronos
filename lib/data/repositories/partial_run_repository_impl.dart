@@ -25,16 +25,38 @@ class PartialRunRepositoryImpl implements PartialRunRepository {
   @override
   Future<int> clearRunsAndPutPartialRun(
     DateTime endTime,
-    int secondsRemaining,
-  ) async {
+    int secondsRemaining, {
+    bool isPaused = false,
+    DateTime? pausedAt,
+    int? remainingSecondsWhenPaused,
+    int pauseCount = 0,
+  }) async {
     await clearAllPartialRuns();
-    return await _putPartialRun(endTime, secondsRemaining);
+    return await _putPartialRun(
+      endTime,
+      secondsRemaining,
+      isPaused: isPaused,
+      pausedAt: pausedAt,
+      remainingSecondsWhenPaused: remainingSecondsWhenPaused,
+      pauseCount: pauseCount,
+    );
   }
 
-  Future<int> _putPartialRun(DateTime endTime, int secondsRemaining) {
+  Future<int> _putPartialRun(
+    DateTime endTime,
+    int secondsRemaining, {
+    required bool isPaused,
+    required DateTime? pausedAt,
+    required int? remainingSecondsWhenPaused,
+    required int pauseCount,
+  }) {
     final entity = PartialRunCompanion(
       endTime: Value(endTime),
       secondsRemaining: Value(secondsRemaining),
+      isPaused: Value(isPaused),
+      pausedAt: Value(pausedAt),
+      remainingSecondsWhenPaused: Value(remainingSecondsWhenPaused),
+      pauseCount: Value(pauseCount),
     );
     return appDatabase.insertPartialRun(entity);
   }

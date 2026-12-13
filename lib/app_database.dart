@@ -13,6 +13,18 @@ class PartialRun extends Table {
 
   /// The expected end time of the timer.
   DateTimeColumn get endTime => dateTime()();
+
+  /// Whether the timer is currently paused.
+  BoolColumn get isPaused => boolean().withDefault(const Constant(false))();
+
+  /// The timestamp when the timer was paused, if currently paused.
+  DateTimeColumn get pausedAt => dateTime().nullable()();
+
+  /// The remaining seconds captured when the timer was paused.
+  IntColumn get remainingSecondsWhenPaused => integer().nullable()();
+
+  /// The number of times the timer has been paused.
+  IntColumn get pauseCount => integer().withDefault(const Constant(0))();
 }
 
 /// The table definition for storing completed or recorded timer sessions.
@@ -58,7 +70,7 @@ class AppDatabase extends _$AppDatabase {
   new() : super(_openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -67,6 +79,12 @@ class AppDatabase extends _$AppDatabase {
       if (from < 2) {
         await m.createTable(settings);
       }
+      if (from < 3) {
+        await m.addColumn(partialRun, partialRun.isPaused);
+        await m.addColumn(partialRun, partialRun.pausedAt);
+        await m.addColumn(partialRun, partialRun.remainingSecondsWhenPaused);
+        await m.addColumn(partialRun, partialRun.pauseCount);
+      }
     },
   );
 
@@ -74,10 +92,12 @@ class AppDatabase extends _$AppDatabase {
     return driftDatabase(name: 'app_database');
   }
 
-  /// Retrieves a partial run that is scheduled to end after the given [time].
+  /// Retrieves a paused partial run or one scheduled to end after [time].
   Future<PartialRunData?> getPartialRunAfterTime({required DateTime time}) {
     final query = select(partialRun)
-      ..where((t) => t.endTime.isBiggerThanValue(time))
+      ..where(
+        (t) => t.isPaused.equals(true) | t.endTime.isBiggerThanValue(time),
+      )
       ..limit(1);
     return query.getSingleOrNull();
   }
