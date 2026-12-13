@@ -112,5 +112,75 @@
     "quickPresets": "Configuraciones Rápidas",
     "@quickPresets": {
         "description": "Título para los botones de configuración rápida del temporizador"
+    },
+    "errorTitle": "¡Vaya! Algo salió mal",
+    "@errorTitle": {
+        "description": "Título mostrado en la pantalla de error"
+    },
+    "tryAgain": "Intentar de nuevo",
+    "@tryAgain": {
+        "description": "Texto del botón para reintentar tras un error"
+    },
+    "loadingLabel": "Cargando",
+    "@loadingLabel": {
+        "description": "Etiqueta de accesibilidad para la vista de carga"
+    },
+    "selectDurationTooltip": "Cambiar duración del temporizador",
+    "@selectDurationTooltip": {
+        "description": "Información sobre herramientas del selector de duración"
+    },
+    "timerDurationTitle": "Duración del temporizador",
+    "@timerDurationTitle": {
+        "description": "Título de la hoja inferior de selección de duración"
+    },
+    "invalidDurationError": "Ingresa un valor entre 1 y 1440",
+    "@invalidDurationError": {
+        "description": "Error de validación para la duración personalizada"
+    },
+    "quickPresetSemanticsLabel": "Iniciar temporizador de {minutes} minutos",
+    "@quickPresetSemanticsLabel": {
+        "description": "Etiqueta de accesibilidad para los botones de inicio rápido",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "timerProgressSemanticsLabel": "Progreso del temporizador: {percent} por ciento completado, {remaining} restante",
+    "@timerProgressSemanticsLabel": {
+        "description": "Etiqueta de accesibilidad para el indicador de progreso del temporizador",
+        "placeholders": {
+            "percent": {
+                "type": "int"
+            },
+            "remaining": {
+                "type": "String"
+            }
+        }
+    },
+    "stopTimerConfirmTitle": "¿Detener temporizador?",
+    "@stopTimerConfirmTitle": {
+        "description": "Título del diálogo de confirmación para detener el temporizador"
+    },
+    "stopTimerConfirmMessage": "¿Seguro que deseas detener el temporizador actual?",
+    "@stopTimerConfirmMessage": {
+        "description": "Mensaje del diálogo de confirmación para detener el temporizador"
+    },
+    "cancel": "Cancelar",
+    "@cancel": {
+        "description": "Texto del botón cancelar"
+    },
+    "timerCompleteSnackbar": "¡Temporizador de bebidas completado!",
+    "@timerCompleteSnackbar": {
+        "description": "Mensaje mostrado cuando finaliza el temporizador"
+    },
+    "minutesShort": "{minutes} min",
+    "@minutesShort": {
+        "description": "Etiqueta corta de minutos en botones de inicio rápido",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
     }
 }

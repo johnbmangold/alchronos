@@ -280,13 +280,14 @@ class StopTimerUseCase {
   final NotificationService notificationService;
 
   /// Executes the stop timer logic. Takes the [currentRun], the
-  /// [totalDurationInSeconds], whether the timer [isPaused], and
-  /// [pauseCount].
+  /// [totalDurationInSeconds], whether the timer [isPaused],
+  /// [pauseCount], and whether it [completedNaturally].
   Future<void> execute({
     required PartialRunData? currentRun,
     required int totalDurationInSeconds,
     required bool isPaused,
     int pauseCount = 0,
+    bool completedNaturally = false,
   }) async {
     if (currentRun != null) {
       final durationMinutes = totalDurationInSeconds ~/ 60;
@@ -307,7 +308,11 @@ class StopTimerUseCase {
     await partialRunRepository.clearAllPartialRuns();
     await notificationService.cancelTimerCompleteNotification();
     await notificationService.cancelReminderNotification();
-    await hapticService.timerStop();
+    if (completedNaturally) {
+      await hapticService.timerComplete();
+    } else {
+      await hapticService.timerStop();
+    }
     await audioService.playButtonClickSound();
     performanceService.trackTimerEvent('stop');
   }

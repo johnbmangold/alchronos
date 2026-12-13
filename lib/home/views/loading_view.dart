@@ -1,3 +1,4 @@
+import 'package:alchronos/l10n/app_localizations.dart';
 import 'package:alchronos/main.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,30 +42,40 @@ class _LoadingViewState extends State<LoadingView>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final color = Theme.of(context).extension<CustomColors>()!.brand!;
-    return Center(
-      key: const Key('loadingView'),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          FadeTransition(
-            opacity: Tween<double>(begin: 0.5, end: 0).animate(_controller),
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 1, end: 1.6).animate(_controller),
-              child: Container(
+    return Scaffold(
+      body: Semantics(
+        label: l10n.loadingLabel,
+        excludeSemantics: true,
+        child: Center(
+          key: const Key('loadingView'),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              FadeTransition(
+                opacity: Tween<double>(begin: 0.5, end: 0).animate(_controller),
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: 1, end: 1.6).animate(_controller),
+                  child: Container(
+                    width: 100,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: color,
+                    ),
+                  ),
+                ),
+              ),
+              Container(
                 width: 100,
                 height: 100,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: color),
+                child: const Center(child: Icon(Icons.emoji_food_beverage)),
               ),
-            ),
+            ],
           ),
-          Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-            child: const Center(child: Icon(Icons.emoji_food_beverage)),
-          ),
-        ],
+        ),
       ),
     );
   }

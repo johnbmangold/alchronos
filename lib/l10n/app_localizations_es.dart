@@ -97,4 +97,50 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPresets => 'Configuraciones Rápidas';
+
+  @override
+  String get errorTitle => '¡Vaya! Algo salió mal';
+
+  @override
+  String get tryAgain => 'Intentar de nuevo';
+
+  @override
+  String get loadingLabel => 'Cargando';
+
+  @override
+  String get selectDurationTooltip => 'Cambiar duración del temporizador';
+
+  @override
+  String get timerDurationTitle => 'Duración del temporizador';
+
+  @override
+  String get invalidDurationError => 'Ingresa un valor entre 1 y 1440';
+
+  @override
+  String quickPresetSemanticsLabel(int minutes) {
+    return 'Iniciar temporizador de $minutes minutos';
+  }
+
+  @override
+  String timerProgressSemanticsLabel(int percent, String remaining) {
+    return 'Progreso del temporizador: $percent por ciento completado, $remaining restante';
+  }
+
+  @override
+  String get stopTimerConfirmTitle => '¿Detener temporizador?';
+
+  @override
+  String get stopTimerConfirmMessage =>
+      '¿Seguro que deseas detener el temporizador actual?';
+
+  @override
+  String get cancel => 'Cancelar';
+
+  @override
+  String get timerCompleteSnackbar => '¡Temporizador de bebidas completado!';
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes min';
+  }
 }

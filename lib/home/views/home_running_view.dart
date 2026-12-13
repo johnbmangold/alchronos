@@ -38,11 +38,15 @@ class HomeRunningView extends ConsumerStatefulWidget {
 
 class _HomeRunningViewState extends ConsumerState<HomeRunningView>
     with WidgetsBindingObserver, TickerProviderStateMixin {
+  static const _timerTextStyle = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.bold,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+
   Timer? _timer;
   final _oneSecond = const Duration(seconds: 1);
-  String _formattedDuration = '';
-  double _opacity = 0;
-  int _timeInSeconds = 0;
+  final ValueNotifier<int> _remainingSecondsNotifier = ValueNotifier<int>(0);
 
   /// The width and height of the lottie animation.
   final double lottieWidthHeight = 100;
@@ -72,6 +76,7 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _remainingSecondsNotifier.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -82,186 +87,251 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
 
     if (state == AppLifecycleState.resumed && !widget.isPaused) {
       _syncRemainingTime(fromInitState: false);
-      if (mounted) {
-        setState(() {});
-      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final customColors = Theme.of(context).extension<CustomColors>()!;
-    return Center(
-      child: Stack(
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final customColors = theme.extension<CustomColors>()!;
+    final maxBgAlpha = isDark ? 0.25 : 0.35;
+
+    return Scaffold(
+      body: Stack(
         alignment: Alignment.center,
         children: [
-          Opacity(
-            opacity: _opacity,
-            child: Column(
-              children: [
-                _buildWaveWidget(
-                  double.infinity,
-                  50,
-                  customColors.drinkStartColor!,
+          IgnorePointer(
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                child: ValueListenableBuilder<int>(
+                  valueListenable: _remainingSecondsNotifier,
+                  builder: (context, remainingSeconds, _) {
+                    final progress = _calculateProgress(remainingSeconds);
+                    final bgAlpha = progress * maxBgAlpha;
+                    final startColor = customColors.drinkStartColor!.withValues(
+                      alpha: bgAlpha,
+                    );
+                    final endColor = customColors.drinkEndColor!.withValues(
+                      alpha: bgAlpha,
+                    );
+
+                    return Column(
+                      children: [
+                        _buildWaveWidget(double.infinity, 50, startColor),
+                        Expanded(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [startColor, endColor],
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
-                Flexible(
-                  flex: 100,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          customColors.drinkStartColor!,
-                          customColors.drinkEndColor!,
-                        ],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Lottie.asset(
-                MediaQuery.of(context).platformBrightness == Brightness.light
-                    ? 'assets/lottie/activeDrinkLight.json'
-                    : 'assets/lottie/activeDrinkDark.json',
-                key: const Key('activeDrinkAnimation'),
-                width: lottieWidthHeight,
-                height: lottieWidthHeight,
-                controller: _controller,
-                onLoaded: (composition) async {
-                  _controller.duration = composition.duration;
-                  await _startAnimationController();
-                },
-              ),
-              const SizedBox(height: 16),
-              // Circular Progress Indicator
-              Semantics(
-                label: 'Timer progress: ${(_opacity * 100).round()}% complete',
-                value: _formattedDuration,
-                child: SizedBox(
-                  width: 200,
-                  height: 200,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      // Background circle
-                      Container(
-                        width: 200,
-                        height: 200,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest
-                              .withValues(
-                                alpha:
-                                    Theme.of(context).brightness ==
-                                        Brightness.dark
-                                    ? 0.5
-                                    : 0.3,
-                              ),
-                        ),
-                      ),
-                      // Progress circle
-                      SizedBox(
-                        width: 200,
-                        height: 200,
-                        child: CircularProgressIndicator(
-                          value: _opacity,
-                          strokeWidth: 8,
-                          backgroundColor: Colors.transparent,
-                          valueColor: AlwaysStoppedAnimation<Color>(
-                            Theme.of(context).colorScheme.primary,
-                          ),
-                        ),
-                      ),
-                      // Timer text in center
-                      Column(
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 16,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: math.max(0, constraints.maxHeight - 32),
+                    ),
+                    child: Center(
+                      child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
-                            _formattedDuration,
-                            key: const Key('runningTimer'),
-                            style: const TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            semanticsLabel: l10n.runningTimerSemanticsLabel,
-                          ),
-                          if (widget.isPaused)
-                            Text(
-                              l10n.paused,
-                              style: TextStyle(
-                                fontSize: 14,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
+                          ExcludeSemantics(
+                            child: RepaintBoundary(
+                              child: Lottie.asset(
+                                isDark
+                                    ? 'assets/lottie/activeDrinkDark.json'
+                                    : 'assets/lottie/activeDrinkLight.json',
+                                key: const Key('activeDrinkAnimation'),
+                                width: lottieWidthHeight,
+                                height: lottieWidthHeight,
+                                controller: _controller,
+                                onLoaded: (composition) async {
+                                  _controller.duration = composition.duration;
+                                  await _startAnimationController();
+                                },
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 16),
+                          ValueListenableBuilder<int>(
+                            valueListenable: _remainingSecondsNotifier,
+                            builder: (context, remainingSeconds, _) {
+                              final progress = _calculateProgress(
+                                remainingSeconds,
+                              );
+                              final formattedDuration = _format(
+                                Duration(seconds: remainingSeconds),
+                              );
+
+                              return Semantics(
+                                label: l10n.timerProgressSemanticsLabel(
+                                  (progress * 100).round(),
+                                  formattedDuration,
+                                ),
+                                excludeSemantics: true,
+                                child: SizedBox(
+                                  width: 200,
+                                  height: 200,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Container(
+                                        width: 200,
+                                        height: 200,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: theme
+                                              .colorScheme
+                                              .surfaceContainerHighest
+                                              .withValues(
+                                                alpha: isDark ? 0.5 : 0.3,
+                                              ),
+                                        ),
+                                      ),
+                                      SizedBox(
+                                        width: 200,
+                                        height: 200,
+                                        child: CircularProgressIndicator(
+                                          value: progress,
+                                          strokeWidth: 8,
+                                          backgroundColor: Colors.transparent,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                theme.colorScheme.primary,
+                                              ),
+                                        ),
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.all(24),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Column(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.center,
+                                            children: [
+                                              Text(
+                                                formattedDuration,
+                                                key: const Key('runningTimer'),
+                                                style: _timerTextStyle,
+                                              ),
+                                              if (widget.isPaused)
+                                                Text(
+                                                  l10n.paused,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    color: theme
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 24),
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 16,
+                            runSpacing: 12,
+                            children: [
+                              if (widget.isPaused)
+                                ElevatedButton.icon(
+                                  onPressed: _resumeTimer,
+                                  icon: const Icon(Icons.play_arrow),
+                                  label: Text(l10n.resumeTimer),
+                                  key: const Key('resumeButton'),
+                                )
+                              else
+                                ElevatedButton.icon(
+                                  onPressed: _pauseTimer,
+                                  icon: const Icon(Icons.pause),
+                                  label: Text(l10n.pauseTimer),
+                                  key: const Key('pauseButton'),
+                                ),
+                              ElevatedButton.icon(
+                                onPressed: () => _confirmStop(context, l10n),
+                                icon: const Icon(Icons.stop),
+                                label: Text(l10n.stopTimer),
+                                key: const Key('stopButton'),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: theme.colorScheme.error,
+                                  foregroundColor: theme.colorScheme.onError,
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (widget.isPaused)
-                    Semantics(
-                      button: true,
-                      label: 'Resume timer',
-                      child: ElevatedButton.icon(
-                        onPressed: _resumeTimer,
-                        icon: const Icon(Icons.play_arrow),
-                        label: Text(l10n.resumeTimer),
-                        key: const Key('resumeButton'),
-                      ),
-                    )
-                  else
-                    Semantics(
-                      button: true,
-                      label: 'Pause timer',
-                      child: ElevatedButton.icon(
-                        onPressed: _pauseTimer,
-                        icon: const Icon(Icons.pause),
-                        label: Text(l10n.pauseTimer),
-                        key: const Key('pauseButton'),
-                      ),
-                    ),
-                  const SizedBox(width: 16),
-                  Semantics(
-                    button: true,
-                    label: 'Stop timer',
-                    child: ElevatedButton.icon(
-                      onPressed: () =>
-                          ref.read(homeNotifierProvider.notifier).reset(),
-                      icon: const Icon(Icons.stop),
-                      label: Text(l10n.stopTimer),
-                      key: const Key('stopButton'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.error,
-                        foregroundColor: Theme.of(context).colorScheme.onError,
-                      ),
                     ),
                   ),
-                ],
-              ),
-            ],
+                );
+              },
+            ),
           ),
         ],
       ),
     );
   }
 
+  Future<void> _confirmStop(BuildContext context, AppLocalizations l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.stopTimerConfirmTitle),
+        content: Text(l10n.stopTimerConfirmMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            child: Text(l10n.stopTimer),
+          ),
+        ],
+      ),
+    );
+
+    if ((confirmed ?? false) && mounted) {
+      await ref.read(homeNotifierProvider.notifier).reset();
+    }
+  }
+
   Future<void> _startAnimationController() async {
+    if (!mounted) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+      return;
+    }
     const start = 0.0;
     const stop = .78;
     await _controller.repeat(
@@ -275,18 +345,22 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
   void _startTimer() {
     _timer?.cancel();
     _timer = Timer.periodic(_oneSecond, (timer) {
-      if (_timeInSeconds <= 0) {
+      final currentSeconds = _remainingSecondsNotifier.value;
+      if (currentSeconds <= 0) {
         _timer?.cancel();
-        // This is intentionally not awaited as we don't need
-        // to wait for the reset to complete
-        unawaited(ref.read(homeNotifierProvider.notifier).reset());
-      } else if (!widget.isPaused) {
-        _timeInSeconds--;
-        _calculateTimeDisplay();
-        // Only call setState if the display actually changed
         if (mounted) {
-          setState(() {});
+          final l10n = AppLocalizations.of(context)!;
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.timerCompleteSnackbar)));
         }
+        unawaited(
+          ref
+              .read(homeNotifierProvider.notifier)
+              .reset(completedNaturally: true),
+        );
+      } else if (!widget.isPaused) {
+        _remainingSecondsNotifier.value = currentSeconds - 1;
       }
     });
   }
@@ -299,21 +373,18 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
     await ref.read(homeNotifierProvider.notifier).resumeTimer();
   }
 
-  void _calculateTimeDisplay() {
-    final timeDifference = Duration(seconds: _timeInSeconds);
+  double _calculateProgress(int remainingSeconds) {
     if (widget.totalDurationInSeconds <= 0) {
-      _opacity = 1.0;
-    } else {
-      final calculatedOpacity =
-          (widget.totalDurationInSeconds - timeDifference.inSeconds) /
-          widget.totalDurationInSeconds;
-      _opacity = switch (calculatedOpacity) {
-        < 0.0 => 0.0,
-        > 1.0 => 1.0,
-        _ => calculatedOpacity,
-      };
+      return 1;
     }
-    _formattedDuration = _format(timeDifference);
+    final calculated =
+        (widget.totalDurationInSeconds - remainingSeconds) /
+        widget.totalDurationInSeconds;
+    return switch (calculated) {
+      < 0.0 => 0.0,
+      > 1.0 => 1.0,
+      _ => calculated,
+    };
   }
 
   String _format(Duration duration) {
@@ -338,8 +409,8 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
   void _syncRemainingTime({required bool fromInitState}) {
     if (widget.isPaused) {
       _timer?.cancel();
-      _timeInSeconds = widget.remainingSecondsWhenPaused ?? _timeInSeconds;
-      _calculateTimeDisplay();
+      _remainingSecondsNotifier.value =
+          widget.remainingSecondsWhenPaused ?? _remainingSecondsNotifier.value;
       return;
     }
 
@@ -349,22 +420,28 @@ class _HomeRunningViewState extends ConsumerState<HomeRunningView>
 
     if (seconds <= 0) {
       _timer?.cancel();
-      _timeInSeconds = 0;
-      _calculateTimeDisplay();
+      _remainingSecondsNotifier.value = 0;
       if (fromInitState) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) {
-            unawaited(ref.read(homeNotifierProvider.notifier).reset());
+            unawaited(
+              ref
+                  .read(homeNotifierProvider.notifier)
+                  .reset(completedNaturally: true),
+            );
           }
         });
       } else {
-        unawaited(ref.read(homeNotifierProvider.notifier).reset());
+        unawaited(
+          ref
+              .read(homeNotifierProvider.notifier)
+              .reset(completedNaturally: true),
+        );
       }
       return;
     }
 
-    _timeInSeconds = seconds;
-    _calculateTimeDisplay();
+    _remainingSecondsNotifier.value = seconds;
     _startTimer();
   }
 }

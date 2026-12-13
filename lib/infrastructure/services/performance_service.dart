@@ -43,17 +43,9 @@ class PerformanceService {
       error: parameters,
     );
 
-    // Report to Firebase Crashlytics in production
+    // Report to Firebase Crashlytics in production as a breadcrumb log
     if (!kDebugMode) {
       unawaited(FirebaseCrashlytics.instance.log('Event: $eventName'));
-      if (parameters != null) {
-        unawaited(
-          FirebaseCrashlytics.instance.setCustomKey(
-            'event_$eventName',
-            parameters.toString(),
-          ),
-        );
-      }
     }
   }
 

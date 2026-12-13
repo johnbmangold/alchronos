@@ -71,7 +71,7 @@ class HomeNotifier extends Notifier<HomeState> {
   }
 
   /// Resets the active timer and stops it immediately.
-  Future<void> reset() async {
+  Future<void> reset({bool completedNaturally = false}) async {
     try {
       final currentState = state;
       PartialRunData? currentRun;
@@ -92,6 +92,7 @@ class HomeNotifier extends Notifier<HomeState> {
         totalDurationInSeconds: totalDuration,
         isPaused: isPaused,
         pauseCount: pauseCount,
+        completedNaturally: completedNaturally,
       );
 
       state = HomeStart();

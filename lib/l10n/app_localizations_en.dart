@@ -97,4 +97,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickPresets => 'Quick Presets';
+
+  @override
+  String get errorTitle => 'Oops! Something went wrong';
+
+  @override
+  String get tryAgain => 'Try Again';
+
+  @override
+  String get loadingLabel => 'Loading';
+
+  @override
+  String get selectDurationTooltip => 'Change timer duration';
+
+  @override
+  String get timerDurationTitle => 'Timer Duration';
+
+  @override
+  String get invalidDurationError => 'Enter a value between 1 and 1440';
+
+  @override
+  String quickPresetSemanticsLabel(int minutes) {
+    return 'Start $minutes minute timer';
+  }
+
+  @override
+  String timerProgressSemanticsLabel(int percent, String remaining) {
+    return 'Timer progress: $percent percent complete, $remaining remaining';
+  }
+
+  @override
+  String get stopTimerConfirmTitle => 'Stop Timer?';
+
+  @override
+  String get stopTimerConfirmMessage =>
+      'Are you sure you want to stop the current timer?';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get timerCompleteSnackbar => 'Drink timer complete!';
+
+  @override
+  String minutesShort(int minutes) {
+    return '$minutes min';
+  }
 }

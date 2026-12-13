@@ -116,6 +116,7 @@ class FakeHapticService implements HapticService {
   int timerStartCalledCount = 0;
   int timerStopCalledCount = 0;
   int timerToggleCalledCount = 0;
+  int timerCompleteCalledCount = 0;
 
   @override
   Future<void> timerStart() async {
@@ -130,6 +131,11 @@ class FakeHapticService implements HapticService {
   @override
   Future<void> timerToggle() async {
     timerToggleCalledCount++;
+  }
+
+  @override
+  Future<void> timerComplete() async {
+    timerCompleteCalledCount++;
   }
 
   @override
@@ -426,6 +432,21 @@ void main() {
           fakeNotificationService.cancelReminderNotificationCalledCount,
           1,
         );
+      },
+    );
+
+    test(
+      'should trigger timerComplete haptic when completedNaturally is true',
+      () async {
+        await useCase.execute(
+          currentRun: null,
+          totalDurationInSeconds: 60,
+          isPaused: false,
+          completedNaturally: true,
+        );
+
+        expect(fakeHapticService.timerCompleteCalledCount, 1);
+        expect(fakeHapticService.timerStopCalledCount, 0);
       },
     );
   });

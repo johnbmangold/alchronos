@@ -112,5 +112,75 @@
     "quickPresets": "Quick Presets",
     "@quickPresets": {
         "description": "Title for quick timer preset buttons"
+    },
+    "errorTitle": "Oops! Something went wrong",
+    "@errorTitle": {
+        "description": "Title displayed on the error screen"
+    },
+    "tryAgain": "Try Again",
+    "@tryAgain": {
+        "description": "Button label to retry after an error"
+    },
+    "loadingLabel": "Loading",
+    "@loadingLabel": {
+        "description": "Accessibility label for the loading view"
+    },
+    "selectDurationTooltip": "Change timer duration",
+    "@selectDurationTooltip": {
+        "description": "Tooltip for the duration selector button"
+    },
+    "timerDurationTitle": "Timer Duration",
+    "@timerDurationTitle": {
+        "description": "Title of the duration selector bottom sheet"
+    },
+    "invalidDurationError": "Enter a value between 1 and 1440",
+    "@invalidDurationError": {
+        "description": "Validation error for custom timer duration input"
+    },
+    "quickPresetSemanticsLabel": "Start {minutes} minute timer",
+    "@quickPresetSemanticsLabel": {
+        "description": "Accessibility label for quick preset buttons",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
+    },
+    "timerProgressSemanticsLabel": "Timer progress: {percent} percent complete, {remaining} remaining",
+    "@timerProgressSemanticsLabel": {
+        "description": "Accessibility label for the running timer progress indicator",
+        "placeholders": {
+            "percent": {
+                "type": "int"
+            },
+            "remaining": {
+                "type": "String"
+            }
+        }
+    },
+    "stopTimerConfirmTitle": "Stop Timer?",
+    "@stopTimerConfirmTitle": {
+        "description": "Title of the stop timer confirmation dialog"
+    },
+    "stopTimerConfirmMessage": "Are you sure you want to stop the current timer?",
+    "@stopTimerConfirmMessage": {
+        "description": "Body message of the stop timer confirmation dialog"
+    },
+    "cancel": "Cancel",
+    "@cancel": {
+        "description": "Cancel button text"
+    },
+    "timerCompleteSnackbar": "Drink timer complete!",
+    "@timerCompleteSnackbar": {
+        "description": "Snackbar message shown when the timer finishes"
+    },
+    "minutesShort": "{minutes} min",
+    "@minutesShort": {
+        "description": "Short label for minutes on quick preset buttons",
+        "placeholders": {
+            "minutes": {
+                "type": "int"
+            }
+        }
     }
 }

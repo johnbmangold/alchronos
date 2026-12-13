@@ -256,6 +256,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Quick Presets'**
   String get quickPresets;
+
+  /// Title displayed on the error screen
+  ///
+  /// In en, this message translates to:
+  /// **'Oops! Something went wrong'**
+  String get errorTitle;
+
+  /// Button label to retry after an error
+  ///
+  /// In en, this message translates to:
+  /// **'Try Again'**
+  String get tryAgain;
+
+  /// Accessibility label for the loading view
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loadingLabel;
+
+  /// Tooltip for the duration selector button
+  ///
+  /// In en, this message translates to:
+  /// **'Change timer duration'**
+  String get selectDurationTooltip;
+
+  /// Title of the duration selector bottom sheet
+  ///
+  /// In en, this message translates to:
+  /// **'Timer Duration'**
+  String get timerDurationTitle;
+
+  /// Validation error for custom timer duration input
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a value between 1 and 1440'**
+  String get invalidDurationError;
+
+  /// Accessibility label for quick preset buttons
+  ///
+  /// In en, this message translates to:
+  /// **'Start {minutes} minute timer'**
+  String quickPresetSemanticsLabel(int minutes);
+
+  /// Accessibility label for the running timer progress indicator
+  ///
+  /// In en, this message translates to:
+  /// **'Timer progress: {percent} percent complete, {remaining} remaining'**
+  String timerProgressSemanticsLabel(int percent, String remaining);
+
+  /// Title of the stop timer confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Stop Timer?'**
+  String get stopTimerConfirmTitle;
+
+  /// Body message of the stop timer confirmation dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to stop the current timer?'**
+  String get stopTimerConfirmMessage;
+
+  /// Cancel button text
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Snackbar message shown when the timer finishes
+  ///
+  /// In en, this message translates to:
+  /// **'Drink timer complete!'**
+  String get timerCompleteSnackbar;
+
+  /// Short label for minutes on quick preset buttons
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String minutesShort(int minutes);
 }
 
 class _AppLocalizationsDelegate

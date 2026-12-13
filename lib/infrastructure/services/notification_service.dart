@@ -5,7 +5,7 @@ import 'package:alchronos/main.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/data/latest_10y.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Provider for the [NotificationService].
@@ -30,11 +30,18 @@ class NotificationService {
   /// The underlying [FlutterLocalNotificationsPlugin] used for notifications.
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin;
 
+  static bool _timeZonesInitialized = false;
+
+  static void _ensureTimeZonesInitialized() {
+    if (!_timeZonesInitialized) {
+      tz.initializeTimeZones();
+      _timeZonesInitialized = true;
+    }
+  }
+
   /// Initializes the notification service. Set [headless] if
   /// running in the background.
   Future<void> initialize({required bool headless}) async {
-    tz.initializeTimeZones();
-
     /// A notification action which triggers a App navigation event
     const navigationActionId = 'id_3';
 
@@ -104,6 +111,8 @@ class NotificationService {
       return;
     }
 
+    _ensureTimeZonesInitialized();
+
     await flutterLocalNotificationsPlugin.zonedSchedule(
       id: reminderNotificationId,
       title: 'Timer Reminder',
@@ -139,6 +148,8 @@ class NotificationService {
     if (delay <= Duration.zero) {
       return;
     }
+
+    _ensureTimeZonesInitialized();
 
     await flutterLocalNotificationsPlugin.zonedSchedule(
       id: timerCompleteNotificationId,

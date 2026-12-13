@@ -1,7 +1,8 @@
+import 'dart:math' as math;
+
 import 'package:alchronos/about/views/about_screen.dart';
 import 'package:alchronos/infrastructure/services/performance_service.dart';
 import 'package:alchronos/l10n/app_localizations.dart';
-import 'package:alchronos/main.dart';
 import 'package:alchronos/presentation/home/home_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lottie/lottie.dart';
@@ -50,113 +51,139 @@ class HomeStartView extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          TextButton(
-            onPressed: () async {
-              final durationValue = durationAsync.value ?? 60;
-              // Determine if it's standard, longer, longest, or custom
-              var initialDuration = TimerDuration.custom;
-              if (durationValue == 60) {
-                initialDuration = TimerDuration.standard;
-              } else if (durationValue == 90) {
-                initialDuration = TimerDuration.longer;
-              } else if (durationValue == 120) {
-                initialDuration = TimerDuration.longest;
-              }
+          Tooltip(
+            message: l10n.selectDurationTooltip,
+            child: TextButton(
+              onPressed: () async {
+                final durationValue = durationAsync.value ?? 60;
+                // Determine if it's standard, longer, longest, or custom
+                var initialDuration = TimerDuration.custom;
+                if (durationValue == 60) {
+                  initialDuration = TimerDuration.standard;
+                } else if (durationValue == 90) {
+                  initialDuration = TimerDuration.longer;
+                } else if (durationValue == 120) {
+                  initialDuration = TimerDuration.longest;
+                }
 
-              if (context.mounted) {
-                await showModalBottomSheet<Container>(
-                  context: context,
-                  builder: (localContext) => HomeBottomSheet(
-                    l10n: l10n,
-                    initialDuration: initialDuration,
-                    currentMinutes: durationValue,
+                if (context.mounted) {
+                  await showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    showDragHandle: true,
+                    builder: (localContext) => HomeBottomSheet(
+                      l10n: l10n,
+                      initialDuration: initialDuration,
+                      currentMinutes: durationValue,
+                    ),
+                  );
+                }
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  durationAsync.when(
+                    data: (minutes) => Text(l10n.minutesLabel(minutes)),
+                    loading: () => const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    error: (_, _) => Text(l10n.minutesLabel(60)),
                   ),
-                );
-              }
-            },
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                durationAsync.when(
-                  data: (minutes) => Text(l10n.minutesLabel(minutes)),
-                  loading: () => const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                  error: (_, _) => Text(l10n.minutesLabel(60)),
-                ),
-                const Icon(Icons.arrow_drop_down, size: 20),
-              ],
+                  const Icon(Icons.arrow_drop_down, size: 20),
+                ],
+              ),
             ),
           ),
         ],
       ),
       drawer: const HomeDrawer(),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _OverflowLottieAsset(
-              assetName:
-                  MediaQuery.of(context).platformBrightness == Brightness.light
-                  ? 'assets/lottie/waitDrinkLight.json'
-                  : 'assets/lottie/waitDrinkDark.json',
-              overflowWidthHeight: lottieOverflowWidthHeight,
-              widthHeight: lottieWidthHeight,
-              key: const Key('waitDrinkAnimation'),
-            ),
-            const SizedBox(height: 24),
-            // Quick Timer Presets
-            Text(
-              l10n.quickPresets,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _QuickPresetButton(
-                  minutes: 15,
-                  onPressed: () => _startQuickTimer(ref, l10n, 15),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: math.max(0, constraints.maxHeight - 32),
                 ),
-                _QuickPresetButton(
-                  minutes: 30,
-                  onPressed: () => _startQuickTimer(ref, l10n, 30),
-                ),
-                _QuickPresetButton(
-                  minutes: 45,
-                  onPressed: () => _startQuickTimer(ref, l10n, 45),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-            // Main Drink Button
-            FilledButton(
-              key: const Key('drinkButton'),
-              onPressed: () async {
-                ref
-                    .read(performanceServiceProvider)
-                    .trackUserInteraction('start_timer', screen: 'home_start');
+                child: Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      _OverflowLottieAsset(
+                        assetName:
+                            Theme.of(context).brightness == Brightness.light
+                            ? 'assets/lottie/waitDrinkLight.json'
+                            : 'assets/lottie/waitDrinkDark.json',
+                        overflowWidthHeight: lottieOverflowWidthHeight,
+                        widthHeight: lottieWidthHeight,
+                        key: const Key('waitDrinkAnimation'),
+                      ),
+                      const SizedBox(height: 24),
+                      // Quick Timer Presets
+                      Text(
+                        l10n.quickPresets,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 16,
+                        runSpacing: 12,
+                        children: [
+                          _QuickPresetButton(
+                            minutes: 15,
+                            l10n: l10n,
+                            onPressed: () => _startQuickTimer(ref, l10n, 15),
+                          ),
+                          _QuickPresetButton(
+                            minutes: 30,
+                            l10n: l10n,
+                            onPressed: () => _startQuickTimer(ref, l10n, 30),
+                          ),
+                          _QuickPresetButton(
+                            minutes: 45,
+                            l10n: l10n,
+                            onPressed: () => _startQuickTimer(ref, l10n, 45),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 32),
+                      // Main Drink Button
+                      FilledButton(
+                        key: const Key('drinkButton'),
+                        onPressed: () async {
+                          ref
+                              .read(performanceServiceProvider)
+                              .trackUserInteraction(
+                                'start_timer',
+                                screen: 'home_start',
+                              );
 
-                await notifier.start(
-                  l10n.drinkTimerComplete,
-                  l10n.notificationMessage,
-                );
-              },
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 32,
-                  vertical: 16,
+                          await notifier.start(
+                            l10n.drinkTimerComplete,
+                            l10n.notificationMessage,
+                          );
+                        },
+                        style: FilledButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 32,
+                            vertical: 16,
+                          ),
+                        ),
+                        child: Text(
+                          l10n.drinkButtonText,
+                          style: const TextStyle(fontSize: 36),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              child: Text(
-                l10n.drinkButtonText,
-                style: const TextStyle(fontSize: 36),
-                semanticsLabel: l10n.drinkButtonSemanticsLabel,
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     );
@@ -177,15 +204,20 @@ class _OverflowLottieAsset extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: widthHeight,
-      width: widthHeight,
-      child: OverflowBox(
-        minHeight: overflowWidthHeight,
-        maxHeight: overflowWidthHeight,
-        minWidth: overflowWidthHeight,
-        maxWidth: overflowWidthHeight,
-        child: Lottie.asset(assetName),
+    final animate = !MediaQuery.disableAnimationsOf(context);
+    return ExcludeSemantics(
+      child: RepaintBoundary(
+        child: SizedBox(
+          height: widthHeight,
+          width: widthHeight,
+          child: OverflowBox(
+            minHeight: overflowWidthHeight,
+            maxHeight: overflowWidthHeight,
+            minWidth: overflowWidthHeight,
+            maxWidth: overflowWidthHeight,
+            child: Lottie.asset(assetName, animate: animate),
+          ),
+        ),
       ),
     );
   }
@@ -199,25 +231,27 @@ class HomeDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
     return Drawer(
       child: ListView(
         padding: EdgeInsets.zero,
         children: [
           DrawerHeader(
             decoration: BoxDecoration(
-              color: Theme.of(context).extension<CustomColors>()!.brand,
+              color: theme.colorScheme.primaryContainer,
             ),
-            child: Text(
-              l10n.appName,
-              semanticsLabel: l10n.drawerTitleSemanticsLabel,
-              style: const TextStyle(color: Colors.black),
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: Text(
+                l10n.appName,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
+              ),
             ),
           ),
           ListTile(
-            title: Text(
-              l10n.drawerAbout,
-              semanticsLabel: l10n.drawerAboutSemanticsLabel,
-            ),
+            title: Text(l10n.drawerAbout),
             onTap: () async {
               Navigator.pop(context);
               await Navigator.of(context).push(AboutScreen.route);
@@ -315,117 +349,124 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(28),
-          topRight: Radius.circular(28),
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom + 16,
         ),
-      ),
-      child: RadioGroup<TimerDuration>(
-        groupValue: _currentDuration,
-        onChanged: (newDuration) async {
-          if (newDuration == TimerDuration.custom) {
-            setState(() {
-              _currentDuration = newDuration;
-            });
-          } else {
-            await _setCurrentDuration(context, newDuration);
-          }
-        },
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: Text(
-                  widget.l10n.minutesLabel(TimerDuration.standard.minutes),
-                ),
-                leading: const Radio<TimerDuration>(
-                  value: TimerDuration.standard,
-                ),
-                onTap: () async {
-                  await _setCurrentDuration(context, TimerDuration.standard);
-                },
-              ),
-              ListTile(
-                title: Text(
-                  widget.l10n.minutesLabel(TimerDuration.longer.minutes),
-                ),
-                leading: const Radio<TimerDuration>(
-                  value: TimerDuration.longer,
-                ),
-                onTap: () async {
-                  await _setCurrentDuration(context, TimerDuration.longer);
-                },
-              ),
-              ListTile(
-                title: Text(
-                  widget.l10n.minutesLabel(TimerDuration.longest.minutes),
-                ),
-                leading: const Radio<TimerDuration>(
-                  value: TimerDuration.longest,
-                ),
-                onTap: () async {
-                  await _setCurrentDuration(context, TimerDuration.longest);
-                },
-              ),
-              ListTile(
-                title: Text(widget.l10n.customDuration),
-                leading: const Radio<TimerDuration>(
-                  value: TimerDuration.custom,
-                ),
-                onTap: () {
-                  setState(() {
-                    _currentDuration = TimerDuration.custom;
-                  });
-                },
-              ),
-              if (_currentDuration == TimerDuration.custom) ...[
+        child: RadioGroup<TimerDuration>(
+          groupValue: _currentDuration,
+          onChanged: (newDuration) async {
+            if (newDuration == TimerDuration.custom) {
+              setState(() {
+                _currentDuration = newDuration;
+              });
+            } else {
+              await _setCurrentDuration(context, newDuration);
+            }
+          },
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: TextField(
-                    controller: _customMinutesController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: widget.l10n.customMinutesLabel,
-                      hintText: '60',
-                      suffixText: widget.l10n.minutes,
-                      errorText: _validationError,
-                    ),
-                    onChanged: (value) {
-                      if (_validationError != null) {
-                        setState(() {
-                          _validationError = null;
-                        });
-                      }
-                      final minutes = int.tryParse(value);
-                      if (minutes != null && minutes > 0) {
-                        setState(() {
-                          _customMinutes = minutes;
-                        });
-                      }
-                    },
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: Text(
+                    widget.l10n.timerDurationTitle,
+                    style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
-                const SizedBox(height: 16),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () async {
-                        await _setCurrentDuration(
-                          context,
-                          TimerDuration.custom,
-                        );
+                ListTile(
+                  title: Text(
+                    widget.l10n.minutesLabel(TimerDuration.standard.minutes),
+                  ),
+                  leading: const Radio<TimerDuration>(
+                    value: TimerDuration.standard,
+                  ),
+                  onTap: () async {
+                    await _setCurrentDuration(context, TimerDuration.standard);
+                  },
+                ),
+                ListTile(
+                  title: Text(
+                    widget.l10n.minutesLabel(TimerDuration.longer.minutes),
+                  ),
+                  leading: const Radio<TimerDuration>(
+                    value: TimerDuration.longer,
+                  ),
+                  onTap: () async {
+                    await _setCurrentDuration(context, TimerDuration.longer);
+                  },
+                ),
+                ListTile(
+                  title: Text(
+                    widget.l10n.minutesLabel(TimerDuration.longest.minutes),
+                  ),
+                  leading: const Radio<TimerDuration>(
+                    value: TimerDuration.longest,
+                  ),
+                  onTap: () async {
+                    await _setCurrentDuration(context, TimerDuration.longest);
+                  },
+                ),
+                ListTile(
+                  title: Text(widget.l10n.customDuration),
+                  leading: const Radio<TimerDuration>(
+                    value: TimerDuration.custom,
+                  ),
+                  onTap: () {
+                    setState(() {
+                      _currentDuration = TimerDuration.custom;
+                    });
+                  },
+                ),
+                if (_currentDuration == TimerDuration.custom) ...[
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: TextField(
+                      controller: _customMinutesController,
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                        labelText: widget.l10n.customMinutesLabel,
+                        hintText: '60',
+                        suffixText: widget.l10n.minutes,
+                        errorText: _validationError,
+                      ),
+                      onChanged: (value) {
+                        if (_validationError != null) {
+                          setState(() {
+                            _validationError = null;
+                          });
+                        }
+                        final minutes = int.tryParse(value);
+                        if (minutes != null && minutes > 0) {
+                          setState(() {
+                            _customMinutes = minutes;
+                          });
+                        }
                       },
-                      child: Text(widget.l10n.done),
                     ),
                   ),
-                ),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: () async {
+                          await _setCurrentDuration(
+                            context,
+                            TimerDuration.custom,
+                          );
+                        },
+                        child: Text(widget.l10n.done),
+                      ),
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -452,7 +493,7 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
       final parsedMinutes = int.tryParse(_customMinutesController.text.trim());
       if (parsedMinutes == null || parsedMinutes <= 0 || parsedMinutes > 1440) {
         setState(() {
-          _validationError = 'Enter a value between 1 and 1440';
+          _validationError = widget.l10n.invalidDurationError;
         });
         return;
       }
@@ -467,37 +508,31 @@ class _HomeBottomSheetState extends ConsumerState<HomeBottomSheet> {
 }
 
 class _QuickPresetButton extends StatelessWidget {
-  const new({required this.minutes, required this.onPressed});
+  const new({
+    required this.minutes,
+    required this.l10n,
+    required this.onPressed,
+  });
 
   final int minutes;
+  final AppLocalizations l10n;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Start $minutes minute timer',
+      label: l10n.quickPresetSemanticsLabel(minutes),
+      excludeSemantics: true,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           shape: const CircleBorder(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(20),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '$minutes m',
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            ),
-            Text(
-              '$minutes min',
-              style: TextStyle(
-                fontSize: 12,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
+        child: Text(
+          l10n.minutesShort(minutes),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),
     );

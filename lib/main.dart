@@ -109,37 +109,6 @@ class _AlchronosAppState extends ConsumerState<AlchronosApp> {
             colorScheme: darkColorScheme,
             extensions: [darkCustomColors],
             useMaterial3: true,
-            brightness: Brightness.dark,
-            scaffoldBackgroundColor: darkColorScheme.surface,
-            cardColor: darkColorScheme.surfaceContainerHighest,
-            textTheme: TextTheme(
-              bodyLarge: TextStyle(color: darkColorScheme.onSurface),
-              bodyMedium: TextStyle(color: darkColorScheme.onSurface),
-              bodySmall: TextStyle(color: darkColorScheme.onSurfaceVariant),
-              titleLarge: TextStyle(color: darkColorScheme.onSurface),
-              titleMedium: TextStyle(color: darkColorScheme.onSurface),
-              titleSmall: TextStyle(color: darkColorScheme.onSurface),
-            ),
-            elevatedButtonTheme: ElevatedButtonThemeData(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: darkColorScheme.primary,
-                foregroundColor: darkColorScheme.onPrimary,
-                elevation: 2,
-              ),
-            ),
-            filledButtonTheme: FilledButtonThemeData(
-              style: FilledButton.styleFrom(
-                backgroundColor: darkColorScheme.primary,
-                foregroundColor: darkColorScheme.onPrimary,
-                elevation: 2,
-              ),
-            ),
-            outlinedButtonTheme: OutlinedButtonThemeData(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: darkColorScheme.primary,
-                side: BorderSide(color: darkColorScheme.primary),
-              ),
-            ),
           ),
           localizationsDelegates: const [
             AppLocalizations.delegate,
